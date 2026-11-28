@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { decode } from "@dotworkout/codec";
 import { readWorkoutLink, steps } from "@dotworkout/domain";
+import { createMcpHandler } from "@modelcontextprotocol/server";
 import { createHandler } from "../src/http.js";
+import { buildServer, type LocalAccess } from "../src/server.js";
 import { SKILL_URI } from "../src/skill.js";
 import { toAlertSpec, workoutSchema } from "../src/workout.js";
 
@@ -29,7 +31,7 @@ const NORWEGIAN = {
 let id = 0;
 
 /** A 2026-07-28 request: no handshake, version and capabilities on every call. */
-async function modern(method: string, params: Json = {}): Promise<Json> {
+async function modern(method: string, params: Json = {}, via = handler): Promise<Json> {
   const headers: Record<string, string> = {
     "content-type": "application/json",
     accept: "application/json, text/event-stream",
@@ -39,7 +41,7 @@ async function modern(method: string, params: Json = {}): Promise<Json> {
   const name = params["name"] ?? params["uri"];
   if (typeof name === "string") headers["mcp-name"] = name;
 
-  const response = await handler.fetch(
+  const response = await via.fetch(
     new Request(`${SITE}/mcp`, {
       method: "POST",
       headers,
@@ -191,6 +193,45 @@ describe("2026-07-28 clients", () => {
     assert.match(text, /The one rule: show the link/);
     assert.match(text, /# Worked examples/);
     assert.match(text, /Build this workout: a Norwegian 4×4 on the bike$/);
+  });
+});
+
+describe("the local server", () => {
+  /** A disk holding whatever create_workout wrote, read back by path. */
+  function fakeDisk() {
+    const files = new Map<string, Uint8Array>();
+    const local: LocalAccess = {
+      write(path, bytes) {
+        files.set(path, bytes);
+        return path;
+      },
+      read(path) {
+        const bytes = files.get(path);
+        if (bytes === undefined) throw new Error(`no such file ${path}`);
+        return bytes;
+      },
+      validate: () => ({ errors: [], warnings: [] }),
+      qr: () => undefined,
+    };
+    return createMcpHandler(() => buildServer({ site: SITE, local }));
+  }
+
+  it("reads a file whose name has a # in it, rather than taking it for a link", async () => {
+    const local = fakeDisk();
+    for (const path of ["~/Run #2.workout", "./new=plan.workout"]) {
+      await modern(
+        "tools/call",
+        { name: "create_workout", arguments: { ...NORWEGIAN, outputPath: path } },
+        local,
+      );
+      const result = await modern(
+        "tools/call",
+        { name: "inspect_workout", arguments: { source: path } },
+        local,
+      );
+      assert.notEqual(result["isError"], true, result["content"][0]["text"]);
+      assert.match(result["content"][0]["text"], /^Norwegian 4×4\n/);
+    }
   });
 });
 

@@ -311,7 +311,10 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
       let bytes: Uint8Array;
       let title = "Workout";
       const at = source.indexOf("#");
-      const isLink = at !== -1 || source.includes("w=") || /^https?:/i.test(source);
+      // Only what a link looks like from its start, or its #w= fragment: a
+      // file can be called "Run #2.workout".
+      const trimmed = source.trim();
+      const isLink = /^https?:/i.test(trimmed) || /^#?w=/.test(trimmed) || source.includes("#w=");
 
       if (isLink || local === undefined) {
         const inbound = readWorkoutLink(at === -1 ? source : source.slice(at));
