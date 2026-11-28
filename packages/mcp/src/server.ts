@@ -307,11 +307,21 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
             local === undefined
               ? "a dotworkout URL, or just its #w=… fragment"
               : "a dotworkout URL (or its #w=… fragment), or a path to a .workout file",
-          ),
+          )
+          .optional(),
+        // The 0.5 names. Clients keep a tools/list for up to an hour (see
+        // STATIC), so the old names keep working for a release.
+        link: z.string().optional().describe("deprecated: use source"),
+        ...(local === undefined
+          ? {}
+          : { path: z.string().optional().describe("deprecated: use source") }),
       }),
       annotations: READ_ONLY,
     },
-    async ({ source }) => {
+    async (input) => {
+      const { link, path } = input as typeof input & { path?: string };
+      const source = input.source ?? link ?? path;
+      if (source === undefined) return failure("Give source: a dotworkout link or a file path.");
       let bytes: Uint8Array;
       let title = "Workout";
       const at = source.indexOf("#");

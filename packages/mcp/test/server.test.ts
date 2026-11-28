@@ -179,6 +179,16 @@ describe("2026-07-28 clients", () => {
     assert.match(result["content"][0]["text"], /^Norwegian 4×4 — RUNNING\n {2}warmup/);
   });
 
+  it("still read a link passed the 0.5 way, as link", async () => {
+    const created = await modern("tools/call", { name: "create_workout", arguments: NORWEGIAN });
+    const result = await modern("tools/call", {
+      name: "inspect_workout",
+      arguments: { link: created["structuredContent"]["link"] },
+    });
+    assert.notEqual(result["isError"], true);
+    assert.match(result["content"][0]["text"], /^Norwegian 4×4 — RUNNING\n/);
+  });
+
   it("list, get and read the skill", async () => {
     const listed = await modern("skills/list");
     assert.equal(listed["skills"].length, 1);
