@@ -18,7 +18,13 @@ export const ACTIVITIES = [NAMES[0]!, ...NAMES.slice(1)] as [string, ...string[]
 export type Activity = string;
 
 const step = z.union([
-  z.object({ distance: z.string().describe('e.g. "400", "1.2 km", "0.5mi"') }),
+  z.object({
+    distance: z
+      .string()
+      .describe(
+        'with a unit, e.g. "400m", "1.2 km", "0.5mi"; a bare number is in the sport\'s default unit, km for running, cycling, walking and hiking, metres otherwise',
+      ),
+  }),
   z.object({ time: z.string().describe('e.g. "1:00", "90s", "10min"') }),
   z.object({ open: z.literal(true).describe("no goal; the wearer ends the step") }),
 ]);
