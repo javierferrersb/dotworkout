@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { decode } from "@dotworkout/codec";
 import { readWorkoutLink, steps } from "@dotworkout/domain";
 import { createMcpHandler } from "@modelcontextprotocol/server";
-import { createHandler } from "../src/http.js";
+import { createHandler, handle } from "../src/http.js";
 import { buildServer, type LocalAccess } from "../src/server.js";
 import { SKILL_URI } from "../src/skill.js";
 import { toAlertSpec, workoutSchema } from "../src/workout.js";
@@ -268,6 +268,20 @@ describe("the local server", () => {
       local,
     );
     assert.match(result["content"][0]["text"], /does not model: 1\n {2}\$ field 999 \(varint\)/);
+  });
+});
+
+describe("handle, the 0.5 entry point", () => {
+  it("builds links on whichever site it is given, call by call", async () => {
+    for (const site of ["https://a.example.dev", "https://b.example.dev"]) {
+      const via = { fetch: (request: Request) => handle(request, { site }) };
+      const result = await modern(
+        "tools/call",
+        { name: "create_workout", arguments: NORWEGIAN },
+        via as typeof handler,
+      );
+      assert.ok(result["structuredContent"]["link"].startsWith(`${site}/#w=`));
+    }
   });
 });
 

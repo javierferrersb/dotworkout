@@ -30,14 +30,14 @@ export function createHandler(options: HttpOptions): McpHttpHandler {
   return createMcpHandler(() => buildServer({ site: options.site }));
 }
 
-const handlers = new Map<string, McpHttpHandler>();
+// One handler, rebuilt when the site changes. A map per site would grow
+// without bound for a caller that passes the request's own host.
+let cached: { site: string; handler: McpHttpHandler } | undefined;
 
 /** Serves one request. Kept for callers of 0.5, which took the site per call. */
 export async function handle(request: Request, options: HttpOptions): Promise<Response> {
-  let handler = handlers.get(options.site);
-  if (handler === undefined) {
-    handler = createHandler(options);
-    handlers.set(options.site, handler);
+  if (cached?.site !== options.site) {
+    cached = { site: options.site, handler: createHandler(options) };
   }
-  return handler.fetch(request);
+  return cached.handler.fetch(request);
 }
