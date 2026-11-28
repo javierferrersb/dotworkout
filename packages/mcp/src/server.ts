@@ -95,14 +95,18 @@ function validationText(errors: readonly string[], warnings: readonly string[]):
   return parts.join("\n\n");
 }
 
-/** Matrix errors first; locally, the strict validator on the built file as well. */
+/** Matrix errors first, then a build; locally, the strict validator on the file as well. */
 function check(spec: WorkoutSpec, local: LocalAccess | undefined) {
   const { errors, warnings } = precheck(spec);
   const result = { errors: [...errors], warnings: [...warnings] };
-  if (errors.length > 0 || local === undefined) return result;
+  if (errors.length > 0) return result;
 
   try {
-    const strict = local.validate(buildWorkout(spec).toBytes({ skipValidation: true }));
+    // Building is cheap and catches what the matrix cannot see, like "0:00/km",
+    // so validate_workout never passes a plan create_workout would refuse.
+    const bytes = buildWorkout(spec).toBytes({ skipValidation: true });
+    if (local === undefined) return result;
+    const strict = local.validate(bytes);
     result.errors.push(...strict.errors);
     for (const warning of strict.warnings) {
       if (!result.warnings.includes(warning)) result.warnings.push(warning);

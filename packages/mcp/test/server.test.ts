@@ -159,6 +159,17 @@ describe("2026-07-28 clients", () => {
     assert.equal(result["structuredContent"]["errors"].length, 1);
   });
 
+  it("refuse in validate what create would refuse", async () => {
+    const result = await modern("tools/call", {
+      name: "validate_workout",
+      arguments: {
+        activity: "RUNNING",
+        blocks: [{ work: { time: "5min" }, alert: { kind: "pace", pace: "0:00/km" } }],
+      },
+    });
+    assert.equal(result["structuredContent"]["valid"], false);
+  });
+
   it("read back a link", async () => {
     const created = await modern("tools/call", { name: "create_workout", arguments: NORWEGIAN });
     const result = await modern("tools/call", {
