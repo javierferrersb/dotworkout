@@ -1,6 +1,6 @@
 import { McpServer, type CacheHint } from "@modelcontextprotocol/server";
 import { z } from "zod";
-import { decode } from "@dotworkout/codec";
+import { WorkoutBinarySchema, decode, findUnknownFields } from "@dotworkout/codec";
 import { readWorkoutLink, steps, workoutLink } from "@dotworkout/domain";
 import { attachment, fileNameFor } from "./attach.js";
 import { bullets, describeActivity, describeWorkout, totalOf } from "./describe.js";
@@ -331,14 +331,26 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
         }
       }
 
-      let custom;
+      let binary;
       try {
-        custom = decode(bytes).customWorkout;
+        binary = decode(bytes, { allowUnknownFields: true });
       } catch (error) {
         return failure(`Not a workout this can read: ${(error as Error).message}`);
       }
-      if (custom === undefined) return text(`Single-goal workout named ${title}.`);
-      return text(describeWorkout(custom, title));
+
+      // A file from a newer watchOS can carry fields this schema has never
+      // seen. Describe what is known and list the rest, rather than refusing
+      // the whole file the way a plain decode() would.
+      const unknown = findUnknownFields(WorkoutBinarySchema, binary);
+      const note =
+        unknown.length === 0
+          ? ""
+          : `\n\nFields this schema does not model: ${unknown.length}\n` +
+            bullets(unknown.map((f) => `${f.path} field ${f.fieldNumber} (${f.wireTypeName})`));
+
+      const custom = binary.customWorkout;
+      if (custom === undefined) return text(`Single-goal workout named ${title}.${note}`);
+      return text(describeWorkout(custom, title) + note);
     },
   );
 

@@ -1,4 +1,4 @@
-import type { CustomWorkout } from "@dotworkout/codec";
+import { CustomWorkout_ActivityType, type CustomWorkout } from "@dotworkout/codec";
 import {
   alertShapeFor,
   capabilitiesFor,
@@ -45,7 +45,7 @@ export function describeActivity(activity: Activity): string {
 /** One line per step, then the total: what inspect_workout reports. */
 export function describeWorkout(custom: CustomWorkout, fallbackTitle: string): string {
   const lines = [
-    custom.displayName === "" ? fallbackTitle : custom.displayName,
+    `${custom.displayName === "" ? fallbackTitle : custom.displayName} — ${CustomWorkout_ActivityType[custom.activityType] ?? "unknown activity"}`,
     ...steps(custom).map((step) => {
       const goal =
         step.goal.kind === "distance"

@@ -165,7 +165,7 @@ describe("2026-07-28 clients", () => {
       name: "inspect_workout",
       arguments: { source: created["structuredContent"]["link"] },
     });
-    assert.match(result["content"][0]["text"], /^Norwegian 4×4\n {2}warmup/);
+    assert.match(result["content"][0]["text"], /^Norwegian 4×4 — RUNNING\n {2}warmup/);
   });
 
   it("list, get and read the skill", async () => {
@@ -198,8 +198,7 @@ describe("2026-07-28 clients", () => {
 
 describe("the local server", () => {
   /** A disk holding whatever create_workout wrote, read back by path. */
-  function fakeDisk() {
-    const files = new Map<string, Uint8Array>();
+  function fakeDisk(files = new Map<string, Uint8Array>()) {
     const local: LocalAccess = {
       write(path, bytes) {
         files.set(path, bytes);
@@ -230,8 +229,24 @@ describe("the local server", () => {
         local,
       );
       assert.notEqual(result["isError"], true, result["content"][0]["text"]);
-      assert.match(result["content"][0]["text"], /^Norwegian 4×4\n/);
+      assert.match(result["content"][0]["text"], /^Norwegian 4×4 — RUNNING\n/);
     }
+  });
+
+  it("says when a file carries fields this schema does not model", async () => {
+    const created = await modern("tools/call", { name: "create_workout", arguments: NORWEGIAN });
+    const link: string = created["structuredContent"]["link"];
+    const bytes = readWorkoutLink(link.slice(link.indexOf("#")))!.bytes;
+    // Field 999, varint 1: what a newer watchOS might add at the top level.
+    const newer = new Uint8Array([...bytes, 0xb8, 0x3e, 0x01]);
+
+    const local = fakeDisk(new Map([["newer.workout", newer]]));
+    const result = await modern(
+      "tools/call",
+      { name: "inspect_workout", arguments: { source: "newer.workout" } },
+      local,
+    );
+    assert.match(result["content"][0]["text"], /does not model: 1\n {2}\$ field 999 \(varint\)/);
   });
 });
 
