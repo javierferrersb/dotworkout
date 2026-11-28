@@ -179,6 +179,42 @@ describe("2026-07-28 clients", () => {
     assert.match(result["content"][0]["text"], /^Norwegian 4×4 — RUNNING\n {2}warmup/);
   });
 
+  it("read back repeats and targets, not just the steps", async () => {
+    const inspect = async (args: Json) => {
+      const created = await modern("tools/call", { name: "create_workout", arguments: args });
+      const result = await modern("tools/call", {
+        name: "inspect_workout",
+        arguments: { source: created["structuredContent"]["link"] },
+      });
+      return result["content"][0]["text"] as string;
+    };
+
+    assert.equal(
+      await inspect(NORWEGIAN),
+      [
+        "Norwegian 4×4 — RUNNING",
+        "  warmup    10min",
+        "  repeat 4×",
+        "    work      4:00 · heart rate zone 4",
+        "    recovery  3:00",
+        "  cooldown  5min",
+      ].join("\n"),
+    );
+
+    assert.equal(
+      await inspect({
+        activity: "RUNNING",
+        blocks: [
+          {
+            work: { distance: "5km" },
+            alert: { kind: "paceRange", from: "4:40/km", to: "4:30/km" },
+          },
+        ],
+      }),
+      ["Workout — RUNNING", "  work      5 km · pace 4:40–4:30/km", "total 5 km"].join("\n"),
+    );
+  });
+
   it("still read a link passed the 0.5 way, as link", async () => {
     const created = await modern("tools/call", { name: "create_workout", arguments: NORWEGIAN });
     const result = await modern("tools/call", {
