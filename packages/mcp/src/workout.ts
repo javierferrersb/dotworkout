@@ -23,7 +23,9 @@ const step = z.union([
   z.object({ open: z.literal(true).describe("no goal; the wearer ends the step") }),
 ]);
 
-const PACE = /^\s*(\d+(?::\d{1,2}){0,2})\s*\/\s*(km|mi)\s*$/i;
+// m:ss only. A bare "5/km" would reach parseDuration as 5 seconds, not 5
+// minutes, and build a 200 m/s target without a word.
+const PACE = /^\s*(\d{1,2}:\d{2})\s*\/\s*(km|mi)\s*$/i;
 
 const pace = z
   .string()

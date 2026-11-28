@@ -4,7 +4,7 @@ import { decode } from "@dotworkout/codec";
 import { readWorkoutLink, steps } from "@dotworkout/domain";
 import { createHandler } from "../src/http.js";
 import { SKILL_URI } from "../src/skill.js";
-import { toAlertSpec } from "../src/workout.js";
+import { toAlertSpec, workoutSchema } from "../src/workout.js";
 
 const SITE = "https://workout.example.dev";
 const handler = createHandler({ site: SITE });
@@ -223,5 +223,15 @@ describe("paces", () => {
     }
     const mile = toAlertSpec({ kind: "pace", pace: "8:00/mi" });
     assert.equal(mile.kind === "speed" && mile.metersPerSecond, 1609.344 / 480);
+  });
+
+  it("are refused unless written m:ss, rather than read as seconds", () => {
+    for (const pace of ["5/km", "4:5/km", "1:04:30/km"]) {
+      const result = workoutSchema.safeParse({
+        activity: "RUNNING",
+        blocks: [{ work: { time: "10min" }, alert: { kind: "pace", pace } }],
+      });
+      assert.equal(result.success, false, pace);
+    }
   });
 });
