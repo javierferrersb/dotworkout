@@ -59,7 +59,7 @@ cadence alerts.
 
 Hosted, the server returns a link with the workout encoded inside it. Open it on
 your iPhone and the browser app loads it, ready to download; it lands in the
-Workout app and syncs to the Watch. Nothing is uploaded and nothing is stored —
+Fitness app and syncs to the Watch. Nothing is uploaded and nothing is stored —
 the link _is_ the workout.
 
 Run locally, it writes the file to a path you give it and prints a QR code that
@@ -108,7 +108,7 @@ It is built for the keyboard. `S` adds a set, each choice is one letter and
 Enter moves to the next field, so 8 × 400 m with 90 seconds' rest in zone 4 is
 `S` `D` `400m` `8` `90` `H` `Z` `4`. On a phone every step is a tap.
 
-Download the file on your iPhone and it opens in the Workout app, or send it
+Download the file on your iPhone and it opens in the Fitness app, or send it
 there as a link or a QR code. The workout travels inside the link and nothing
 is uploaded. Install the page as an app and it works offline. More in
 [`packages/pwa/README.md`](packages/pwa/README.md).

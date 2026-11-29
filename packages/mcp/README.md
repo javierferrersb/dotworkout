@@ -205,8 +205,8 @@ these tools instead of answering from memory:
 That last one is the point of the server: Claude can ask what a sport supports
 rather than guess.
 
-Then send the file to your phone and open it there; it lands in the Workout app
-on your Watch.
+Then send the file to your phone and open it there; it opens in the Fitness app
+and syncs to the Workout app on your Watch.
 
 Everything runs on your machine. Nothing is uploaded.
 

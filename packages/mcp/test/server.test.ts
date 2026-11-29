@@ -125,7 +125,10 @@ describe("2026-07-28 clients", () => {
 
     const text: string = result["content"][0]["text"];
     assert.ok(text.includes(link), "the link must be in the text the model reads");
-    assert.match(text, /Give the user this link in full/);
+    assert.match(text, /Give the user the markdown link below on its own line/);
+    // The link text may follow the chat's language; the URL may not change.
+    assert.match(text, /link text in the language you are speaking/);
+    assert.match(text, /copy the URL in the parentheses exactly as it is/);
 
     const inbound = readWorkoutLink(link.slice(link.indexOf("#")));
     assert.ok(inbound !== undefined);
@@ -288,6 +291,26 @@ describe("the local server", () => {
       assert.notEqual(result["isError"], true, result["content"][0]["text"]);
       assert.match(result["content"][0]["text"], /^Norwegian 4×4 — RUNNING\n/);
     }
+  });
+
+  it("hands over the link as a markdown link to paste", async () => {
+    const created = await modern("tools/call", { name: "create_workout", arguments: NORWEGIAN });
+    const link: string = created["structuredContent"]["link"];
+    const markdown = `[Open the workout](${link})`;
+    assert.equal(created["structuredContent"]["markdown"], markdown);
+    assert.ok(created["content"][0]["text"].includes(`\n\n${markdown}`));
+  });
+
+  it("keeps the markdown link whole when the name has parentheses", async () => {
+    const created = await modern("tools/call", {
+      name: "create_workout",
+      arguments: { ...NORWEGIAN, name: "Hills :) (easy" },
+    });
+    const markdown: string = created["structuredContent"]["markdown"];
+    const target = /^\[Open the workout\]\(([^()\s]+)\)$/.exec(markdown)?.[1];
+    assert.ok(target !== undefined, `not one whole markdown link: ${markdown}`);
+    const inbound = readWorkoutLink(target.slice(target.indexOf("#")));
+    assert.equal(inbound?.title, "Hills :) (easy");
   });
 
   it("says when a file carries fields this schema does not model", async () => {

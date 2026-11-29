@@ -42,19 +42,33 @@ const STATIC: CacheHint = { ttlMs: 60 * 60 * 1000, cacheScope: "public" };
 
 const READ_ONLY = { readOnlyHint: true, idempotentHint: true, openWorldHint: false } as const;
 
+/** What the link shows as in a chat: opening it leads to a “Save the workout” button. */
+const LINK_TEXT = "Open the workout";
+
 /**
  * What the model must do with the link, said where it reads it. Models like to
  * tidy a long URL into "here's your workout" with no link at all, or shorten
- * it; either way the workout is gone, because the link is the workout.
+ * it; either way the workout is gone, because the link is the workout. A bare
+ * URL is several lines of noise in a chat, so the result hands over a markdown
+ * link ready to paste: copying it whole is easier than retyping the URL. The
+ * server can't tell what language the chat is in, so the model may put the two
+ * or three words of link text into the user's language; only the URL is fixed.
  */
-const LINK_RULE =
-  "Give the user this link in full, on its own line. The workout is inside the link, so a shortened, retyped or omitted link loses it. Opening it on their iPhone shows the workout with a “Save the workout” button; once saved, the Workout app takes it from there.";
+const LINK_RULE = `Give the user the markdown link below on its own line, so it shows as a short “${LINK_TEXT}” link. Write the link text in the language you are speaking with the user (in Spanish, “Abrir el entrenamiento”), but copy the URL in the parentheses exactly as it is: never shorten, retype or leave it out, because the workout is in the link. Opening it on their iPhone shows the workout with a “Save the workout” button; once saved, the Fitness app on the iPhone sends it to the Workout app on the Watch.`;
+
+/**
+ * The workout name rides in the link's `n=`, and encodeURIComponent leaves
+ * parentheses alone: an unbalanced `)` would end the markdown link early.
+ * Percent-encoding them keeps the URL the same to a browser.
+ */
+const markdownLink = (link: string) =>
+  `[${LINK_TEXT}](${link.replace(/\(/g, "%28").replace(/\)/g, "%29")})`;
 
 export const INSTRUCTIONS = `dotworkout builds custom workouts for the Apple Watch Workout app (.workout files): intervals, warm ups, cool downs, repeats, swim send-offs, and heart rate, pace, power or cadence targets.
 
 Work in this order: list_activities or describe_activity to see what the sport supports, validate_workout to check the plan, then create_workout. Never guess support: a power target on a swim, or a distance goal on an indoor bike, makes a file the Watch rejects.
 
-create_workout returns a link that carries the whole workout. Always give the user that full link on its own line: opening it on their iPhone is how the workout reaches the Watch. Never shorten it, retype it, or try to turn it into a file yourself.
+create_workout returns a link that carries the whole workout, as a ready-made markdown link: [${LINK_TEXT}](https://…). Always give the user that markdown link on its own line, with the full link inside it exactly as returned: opening it on their iPhone is how the workout reaches the Watch. Write the link text in the user's language; never shorten the URL, retype it, or try to turn it into a file yourself.
 
 For worked examples (Norwegian 4×4, swim pyramids, tempo runs, FTP intervals, HIIT…) and the units each field takes, read the skill at ${SKILL_URI} or get the plan_workout prompt.`;
 
@@ -63,7 +77,12 @@ const ICON = (site: string) => [
 ];
 
 const createOutput = z.object({
-  link: z.string().describe("the workout itself, as a link; show it to the user in full"),
+  link: z.string().describe("the workout itself, as a link; never shorten it"),
+  markdown: z
+    .string()
+    .describe(
+      `the link as markdown, [${LINK_TEXT}](link): give this to the user, with the link text in their language and the URL unchanged`,
+    ),
   fileName: z.string(),
   sizeBytes: z.number(),
   steps: z.number(),
@@ -208,8 +227,8 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
       title: "Create a workout",
       description:
         local === undefined
-          ? "Build a workout and return a link that opens it on the user's iPhone, ready to save into the Workout app. Always show the user the full link. Check list_activities first for what the activity supports."
-          : "Build a workout and return a link (and a QR code) that opens it on the user's iPhone, ready to save into the Workout app; give outputPath to also write the .workout file. Always show the user the full link. Check list_activities first for what the activity supports.",
+          ? "Build a workout and return a link that opens it on the user's iPhone, ready to save into the Fitness app, which sends it to the Watch. Always give the user the markdown link it returns, with the full URL inside. Check list_activities first for what the activity supports."
+          : "Build a workout and return a link (and a QR code) that opens it on the user's iPhone, ready to save into the Fitness app, which sends it to the Watch; give outputPath to also write the .workout file. Always give the user the markdown link it returns, with the full URL inside. Check list_activities first for what the activity supports.",
       inputSchema: createInput,
       outputSchema: createOutput,
       annotations:
@@ -264,13 +283,14 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
       ];
       if (savedTo !== undefined) lines.push(`Wrote ${savedTo}.`);
       if (warnings.length > 0) lines.push(`Warnings:\n${bullets(warnings)}`);
-      lines.push(LINK_RULE, link);
+      lines.push(LINK_RULE, markdownLink(link));
 
       const qr = local?.qr(link);
       if (qr !== undefined) lines.push(`Or scan this with the iPhone camera:\n\n${qr}`);
 
       const structuredContent = {
         link,
+        markdown: markdownLink(link),
         fileName,
         sizeBytes: bytes.length,
         steps: stepCount,
