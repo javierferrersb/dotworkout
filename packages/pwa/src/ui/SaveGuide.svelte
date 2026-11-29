@@ -575,9 +575,17 @@
   .device {
     --move: 900ms cubic-bezier(0.4, 0, 0.2, 1);
     --margin: 14px;
+    /* Built like the real thing, in iPhone 17 Pro proportions: a thin metal
+       edge (--pad), a thin black border round the display (--rim), and the
+       display's corners (--round, about 13.5% of its width), each corner
+       following the one inside it. The picture keeps its 1206 × 2622 shape
+       inside the border. */
     --dw: calc(100cqw - 2 * var(--margin));
-    --pad: calc(var(--dw) * 0.03);
-    --dh: calc((var(--dw) - 2 * var(--pad)) * 2622 / 1206 + 2 * var(--pad));
+    --pad: calc(var(--dw) * 0.012);
+    --rim: calc(var(--dw) * 0.022);
+    --inset: calc(var(--pad) + var(--rim));
+    --dh: calc((var(--dw) - 2 * var(--inset)) * 2622 / 1206 + 2 * var(--inset));
+    --round: calc((var(--dw) - 2 * var(--inset)) * 0.135);
     --gap-y: calc(100cqh - var(--dh));
     position: absolute;
     top: 0;
@@ -585,7 +593,7 @@
     width: var(--dw);
     height: var(--dh);
     padding: var(--pad);
-    border-radius: calc(var(--dw) * 0.15);
+    border-radius: calc(var(--round) + var(--inset));
     /* Centred across. Down the strip it brings the step's height to the
        middle, but never so far that the frame and its margin leave the top
        or the bottom. */
@@ -611,9 +619,10 @@
 
   /* Zoomed out: the whole iPhone, as tall as the strip allows. */
   .device.whole {
-    --pad: 5px;
+    --pad: 2px;
+    --rim: 3px;
     --dh: calc(100cqh - 2 * var(--margin));
-    --dw: calc((var(--dh) - 2 * var(--pad)) * 1206 / 2622 + 2 * var(--pad));
+    --dw: calc((var(--dh) - 2 * var(--inset)) * 1206 / 2622 + 2 * var(--inset));
     translate: calc((100cqw - var(--dw)) / 2) calc((100cqh - var(--dh)) / 2);
   }
 
@@ -685,26 +694,16 @@
     display: block;
     height: 100%;
     background: #000;
-    clip-path: inset(0 round calc(var(--dw) * 0.12));
-    transition: clip-path var(--move);
-  }
-
-  .watch .screen {
     clip-path: inset(0 round calc(var(--round) + var(--rim)));
-  }
-
-  .watch img {
-    inset: var(--rim);
-    width: calc(100% - 2 * var(--rim));
-    height: calc(100% - 2 * var(--rim));
-    clip-path: inset(0 round var(--round));
+    transition: clip-path var(--move);
   }
 
   img {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+    inset: var(--rim);
+    width: calc(100% - 2 * var(--rim));
+    height: calc(100% - 2 * var(--rim));
+    clip-path: inset(0 round var(--round));
     object-fit: cover;
     user-select: none;
   }
