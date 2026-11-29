@@ -5,8 +5,8 @@ Each one is a request someone might make, the exact arguments to pass to
 the choices. Every `json` block on this page is built and validated by the
 dotworkout test suite, so these are known to produce files the Watch accepts.
 
-After `create_workout`, always reply with the full link it returns, on its own
-line. See "The one rule" in SKILL.md.
+After `create_workout`, always reply with the markdown link it returns
+(`[Download the workout](…)`, full URL inside), on its own line. See "The one rule" in SKILL.md.
 
 ## Running
 

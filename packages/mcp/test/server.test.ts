@@ -125,7 +125,7 @@ describe("2026-07-28 clients", () => {
 
     const text: string = result["content"][0]["text"];
     assert.ok(text.includes(link), "the link must be in the text the model reads");
-    assert.match(text, /Give the user this link in full/);
+    assert.match(text, /Give the user the markdown link below exactly as it is/);
 
     const inbound = readWorkoutLink(link.slice(link.indexOf("#")));
     assert.ok(inbound !== undefined);
@@ -288,6 +288,14 @@ describe("the local server", () => {
       assert.notEqual(result["isError"], true, result["content"][0]["text"]);
       assert.match(result["content"][0]["text"], /^Norwegian 4×4 — RUNNING\n/);
     }
+  });
+
+  it("hands over the link as a markdown link to paste", async () => {
+    const created = await modern("tools/call", { name: "create_workout", arguments: NORWEGIAN });
+    const link: string = created["structuredContent"]["link"];
+    const markdown = `[Download the workout](${link})`;
+    assert.equal(created["structuredContent"]["markdown"], markdown);
+    assert.ok(created["content"][0]["text"].includes(`\n\n${markdown}`));
   });
 
   it("says when a file carries fields this schema does not model", async () => {

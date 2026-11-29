@@ -13,14 +13,16 @@ real device. Let the tools do it.
 
 ## The one rule: show the link
 
-`create_workout` returns a link. **The workout is inside the link**: it is
+`create_workout` returns a link, and the same link as markdown:
+`[Download the workout](https://…)`. **The workout is inside the link**: it is
 encoded in the part after `#w=`, so nothing is stored anywhere and the link is
 the only copy. Opening it on the iPhone shows the workout with a **Save the workout**
 button, and from there it goes to the Watch.
 
-So every reply after `create_workout` must contain the full link, unchanged, on
-its own line. Do not shorten it, retype it, put "[link]" in its place, or leave
-it out because it is long. Do not try to rebuild the file from it either: one
+So every reply after `create_workout` must contain that markdown link, exactly
+as returned, on its own line. It shows as a short "Download the workout" link
+while the full URL stays inside it. Do not shorten the URL, retype it, put
+"[link]" in its place, or leave it out because it is long. Do not try to rebuild the file from it either: one
 dropped character and the Watch refuses the workout.
 
 A good reply:
@@ -30,13 +32,14 @@ A good reply:
 >
 > Open this on your iPhone and tap Save the workout:
 >
-> https://workout.javierferrersb.dev/#w=…
+> [Download the workout](https://workout.javierferrersb.dev/#w=…)
 >
 > It opens in the Workout app from there. If it doesn't, save it to Files, open
 > it, tap Share and choose Workout.
 
 (Here the link is cut short with `…` only to keep this page readable. In a real
-reply paste the whole link `create_workout` gave you, however long.)
+reply paste the whole markdown link `create_workout` gave you, however long the
+URL inside it.)
 
 A bad reply: "Done! Your workout is ready, open the link above." — the user sees
 no link and the workout is gone.
@@ -44,7 +47,7 @@ no link and the workout is gone.
 When running locally (Claude Code, desktop), `create_workout` also prints a QR
 code and takes an optional `outputPath` to write the file to disk. Show the QR
 block as it is, inside a code block so it keeps its shape, and still give the
-link.
+markdown link.
 
 ## Workflow
 
