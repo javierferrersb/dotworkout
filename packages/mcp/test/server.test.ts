@@ -125,7 +125,10 @@ describe("2026-07-28 clients", () => {
 
     const text: string = result["content"][0]["text"];
     assert.ok(text.includes(link), "the link must be in the text the model reads");
-    assert.match(text, /Give the user the markdown link below exactly as it is/);
+    assert.match(text, /Give the user the markdown link below on its own line/);
+    // The link text may follow the chat's language; the URL may not change.
+    assert.match(text, /link text in the language you are speaking/);
+    assert.match(text, /copy the URL in the parentheses exactly as it is/);
 
     const inbound = readWorkoutLink(link.slice(link.indexOf("#")));
     assert.ok(inbound !== undefined);

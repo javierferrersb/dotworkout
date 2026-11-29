@@ -50,9 +50,11 @@ const LINK_TEXT = "Open the workout";
  * tidy a long URL into "here's your workout" with no link at all, or shorten
  * it; either way the workout is gone, because the link is the workout. A bare
  * URL is several lines of noise in a chat, so the result hands over a markdown
- * link ready to paste: copying it whole is easier than retyping the URL.
+ * link ready to paste: copying it whole is easier than retyping the URL. The
+ * server can't tell what language the chat is in, so the model may put the two
+ * or three words of link text into the user's language; only the URL is fixed.
  */
-const LINK_RULE = `Give the user the markdown link below exactly as it is, on its own line, so it shows as a short “${LINK_TEXT}” link. Never shorten, retype or leave out the URL inside it: the workout is in the link. Opening it on their iPhone shows the workout with a “Save the workout” button; once saved, the Workout app takes it from there.`;
+const LINK_RULE = `Give the user the markdown link below on its own line, so it shows as a short “${LINK_TEXT}” link. Write the link text in the language you are speaking with the user (in Spanish, “Abrir el entrenamiento”), but copy the URL in the parentheses exactly as it is: never shorten, retype or leave it out, because the workout is in the link. Opening it on their iPhone shows the workout with a “Save the workout” button; once saved, the Workout app takes it from there.`;
 
 /**
  * The workout name rides in the link's `n=`, and encodeURIComponent leaves
@@ -66,7 +68,7 @@ export const INSTRUCTIONS = `dotworkout builds custom workouts for the Apple Wat
 
 Work in this order: list_activities or describe_activity to see what the sport supports, validate_workout to check the plan, then create_workout. Never guess support: a power target on a swim, or a distance goal on an indoor bike, makes a file the Watch rejects.
 
-create_workout returns a link that carries the whole workout, as a ready-made markdown link: [${LINK_TEXT}](https://…). Always give the user that markdown link exactly as returned, on its own line, with the full link inside it: opening it on their iPhone is how the workout reaches the Watch. Never shorten the URL, retype it, or try to turn it into a file yourself.
+create_workout returns a link that carries the whole workout, as a ready-made markdown link: [${LINK_TEXT}](https://…). Always give the user that markdown link on its own line, with the full link inside it exactly as returned: opening it on their iPhone is how the workout reaches the Watch. Write the link text in the user's language; never shorten the URL, retype it, or try to turn it into a file yourself.
 
 For worked examples (Norwegian 4×4, swim pyramids, tempo runs, FTP intervals, HIIT…) and the units each field takes, read the skill at ${SKILL_URI} or get the plan_workout prompt.`;
 
@@ -78,7 +80,9 @@ const createOutput = z.object({
   link: z.string().describe("the workout itself, as a link; never shorten it"),
   markdown: z
     .string()
-    .describe(`the link as markdown, [${LINK_TEXT}](link): give this to the user as it is`),
+    .describe(
+      `the link as markdown, [${LINK_TEXT}](link): give this to the user, with the link text in their language and the URL unchanged`,
+    ),
   fileName: z.string(),
   sizeBytes: z.number(),
   steps: z.number(),

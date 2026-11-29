@@ -19,10 +19,12 @@ encoded in the part after `#w=`, so nothing is stored anywhere and the link is
 the only copy. Opening it on the iPhone shows the workout with a **Save the workout**
 button, and from there it goes to the Watch.
 
-So every reply after `create_workout` must contain that markdown link, exactly
-as returned, on its own line. It shows as a short "Open the workout" link while
-the full URL stays inside it. Do not shorten the URL, retype it, put "[link]" in
-its place, or leave it out because it is long. Do not try to rebuild the file
+So every reply after `create_workout` must contain that markdown link on its
+own line. It shows as a short "Open the workout" link while the full URL stays
+inside it. Write the link text in the language you are speaking with the user
+(in Spanish, `[Abrir el entrenamiento](https://…)`), but copy the URL in the
+parentheses exactly as returned. Do not shorten the URL, retype it, put
+"[link]" in its place, or leave it out because it is long. Do not try to rebuild the file
 from it either: one dropped character and the Watch refuses the workout.
 
 A good reply:
