@@ -32,6 +32,7 @@ const en = {
   "about.open.source": "Source code",
   "about.open.packages": "Packages on npm",
   "about.open.mcp": "MCP server for agents",
+  "about.open.privacy": "Privacy policy",
   "about.notApple": "Not affiliated with Apple.",
   "about.close": "Close",
 
@@ -329,6 +330,7 @@ const es: Record<MessageKey, string> = {
   "about.open.source": "Código fuente",
   "about.open.packages": "Paquetes en npm",
   "about.open.mcp": "Servidor MCP para agentes",
+  "about.open.privacy": "Política de privacidad",
   "about.notApple": "Sin relación con Apple.",
   "about.close": "Cerrar",
 

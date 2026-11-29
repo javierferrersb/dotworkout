@@ -4,6 +4,7 @@
   "buildCommand": "npm run build && npm run build --workspace @dotworkout/pwa",
   "outputDirectory": "packages/pwa/dist",
   "framework": null,
+  "cleanUrls": true,
   "headers": [
     {
       "source": "/sw.js",

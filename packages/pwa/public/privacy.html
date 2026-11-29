@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Privacy policy — Dot Workout</title>
+    <meta
+      name="description"
+      content="What Dot Workout and its MCP server collect, store and share: nothing about your workouts leaves your device."
+    />
+    <link rel="canonical" href="https://workout.javierferrersb.dev/privacy" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      // Same choices the app stores, so the page opens in the app's language and theme.
+      (function () {
+        var root = document.documentElement;
+        try {
+          var theme = localStorage.getItem("dotworkout.theme");
+          if (theme === "light" || theme === "dark") root.dataset.theme = theme;
+          var lang = localStorage.getItem("dotworkout.locale");
+          if (lang !== "en" && lang !== "es") {
+            lang = (navigator.language || "en").toLowerCase().indexOf("es") === 0 ? "es" : "en";
+          }
+          var asked = new URLSearchParams(location.search).get("lang");
+          if (asked === "en" || asked === "es") lang = asked;
+          root.lang = lang;
+          if (lang === "es") document.title = "Política de privacidad — Dot Workout";
+        } catch (error) {
+          return;
+        }
+      })();
+    </script>
+    <style>
+      :root {
+        --bg: #0d0d0e;
+        --surface: #151516;
+        --hairline: #262629;
+        --text: #ededef;
+        --secondary: #a3a3aa;
+        --tertiary: #7a7a82;
+        --accent: #5aa8ff;
+        color-scheme: dark;
+      }
+      :root[data-theme="light"] {
+        --bg: #fafaf9;
+        --surface: #ffffff;
+        --hairline: #e6e6e2;
+        --text: #151514;
+        --secondary: #5a5a55;
+        --tertiary: #78786f;
+        --accent: #0a5fd0;
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: light) {
+        :root:not([data-theme="dark"]) {
+          --bg: #fafaf9;
+          --surface: #ffffff;
+          --hairline: #e6e6e2;
+          --text: #151514;
+          --secondary: #5a5a55;
+          --tertiary: #78786f;
+          --accent: #0a5fd0;
+          color-scheme: light;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.6 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI Variable Text",
+          "Segoe UI",
+          Inter,
+          system-ui,
+          sans-serif;
+        -webkit-text-size-adjust: 100%;
+      }
+      main {
+        max-width: 680px;
+        margin: 0 auto;
+        padding: max(32px, env(safe-area-inset-top)) 24px max(64px, env(safe-area-inset-bottom));
+      }
+      nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 40px;
+        font-size: 14px;
+      }
+      nav .home {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--text);
+        font-weight: 600;
+        text-decoration: none;
+      }
+      nav .home img {
+        border-radius: 6px;
+      }
+      nav .lang a {
+        color: var(--secondary);
+      }
+      nav .lang a[aria-current="true"] {
+        color: var(--text);
+        text-decoration: none;
+        font-weight: 600;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 30px;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+      }
+      .updated {
+        margin: 0 0 32px;
+        color: var(--tertiary);
+        font-size: 14px;
+      }
+      .summary {
+        margin: 0 0 40px;
+        padding: 16px 20px;
+        background: var(--surface);
+        border: 1px solid var(--hairline);
+        border-radius: 12px;
+      }
+      h2 {
+        margin: 40px 0 8px;
+        font-size: 19px;
+        letter-spacing: -0.01em;
+      }
+      p,
+      li {
+        color: var(--secondary);
+      }
+      strong {
+        color: var(--text);
+      }
+      ul {
+        padding-left: 20px;
+      }
+      li + li {
+        margin-top: 6px;
+      }
+      a {
+        color: var(--accent);
+      }
+      code {
+        font-size: 0.9em;
+      }
+      :root:not([lang="es"]) article[lang="es"],
+      :root[lang="es"] article[lang="en"] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <nav>
+        <a class="home" href="/">
+          <img src="/favicon.svg" alt="" width="24" height="24" />
+          Dot Workout
+        </a>
+        <span class="lang">
+          <a href="?lang=en" hreflang="en" lang="en" data-lang="en">English</a>
+          ·
+          <a href="?lang=es" hreflang="es" lang="es" data-lang="es">Español</a>
+        </span>
+      </nav>
+
+      <article lang="en">
+        <h1>Privacy policy</h1>
+        <p class="updated">Last updated 29 November 2026</p>
+
+        <p class="summary">
+          <strong>In short:</strong> Dot Workout runs in your browser and keeps your workouts on
+          your device. It has no accounts, no analytics, no ads and no tracking, and it doesn't sell
+          or share anything about you.
+        </p>
+
+        <h2>Who runs it</h2>
+        <p>
+          Dot Workout (the composer at <code>workout.javierferrersb.dev</code> and the MCP server at
+          <code>mcp.javierferrersb.dev</code>) is a free, open-source project run by Javier Ferrer
+          Sánchez-Barcaiztegui, an independent developer, who is responsible for the data described
+          here. The code is public on
+          <a href="https://github.com/javierferrersb/dotworkout">GitHub</a>, so you can check
+          everything this page says.
+        </p>
+
+        <h2>The composer</h2>
+        <ul>
+          <li>
+            <strong>Workouts stay on your device.</strong> They're built and turned into files in
+            your browser and never uploaded.
+          </li>
+          <li>
+            <strong>Shared links carry the workout inside them.</strong> It sits after the
+            <code>#</code> in the link, a part browsers never send to the server. Anyone you give
+            the link to can open the workout.
+          </li>
+          <li>
+            <strong>Your browser remembers a few things locally:</strong> the workout you're working
+            on, your language and theme, and whether you've seen the save guide. They're kept in
+            your browser's storage, never sent anywhere, and you can delete them by clearing the
+            site's data.
+          </li>
+          <li><strong>No cookies</strong>, analytics, ads or third-party scripts.</li>
+        </ul>
+
+        <h2>The MCP server for AI assistants</h2>
+        <p>
+          If you use Dot Workout through an AI assistant such as Claude or ChatGPT, the assistant
+          sends the server the workout it wants to build. The server builds it, sends back a link
+          and keeps nothing: it has no database, no accounts and no sessions. The conversation with
+          the assistant is covered by that assistant's own privacy policy. The local version (<code
+            >npx @dotworkout/mcp</code
+          >) runs on your computer and doesn't contact the server.
+        </p>
+
+        <h2>Hosting</h2>
+        <p>
+          Both sites are hosted by <a href="https://vercel.com/legal/privacy-policy">Vercel</a>,
+          which handles every request and keeps standard request logs (such as your IP address, the
+          address you visited and your browser) for a short time to run and protect the service. Dot
+          Workout doesn't use these logs for anything else.
+        </p>
+
+        <h2>Garmin Connect</h2>
+        <p>
+          A Garmin version that sends workouts straight to your Garmin account is being built and
+          isn't available yet. When it is, it will work like this:
+        </p>
+        <ul>
+          <li>
+            You choose to link your Garmin Connect account through Garmin's own sign-in page. Dot
+            Workout never sees your Garmin password.
+          </li>
+          <li>
+            Dot Workout only <strong>creates and schedules the workouts you ask for</strong>. It
+            won't read your activities, health data or any other data from your Garmin devices.
+          </li>
+          <li>
+            The only thing it stores is the access token Garmin issues for your account, kept
+            encrypted at Vercel, so it can send the next workout without you signing in again.
+          </li>
+          <li>
+            You can unlink at any time, from Dot Workout or from Garmin Connect. Unlinking deletes
+            the token.
+          </li>
+          <li>Nothing from Garmin is sold, shared or passed to AI or analytics providers.</li>
+        </ul>
+        <p>This page will be updated before that version goes live.</p>
+
+        <h2>Your rights</h2>
+        <p>
+          Dot Workout doesn't hold any personal data about you today, so there's usually nothing to
+          access or delete. Once Garmin linking exists, you can ask what's stored about you or ask
+          for it to be deleted. If you're in the EU or UK, you can also complain to your data
+          protection authority.
+        </p>
+
+        <h2>Changes and contact</h2>
+        <p>
+          Changes to this page appear here, with a new date, and in the project's history on GitHub.
+          Questions or requests:
+          <a href="https://github.com/javierferrersb/dotworkout/issues">open an issue on GitHub</a>.
+        </p>
+      </article>
+
+      <article lang="es">
+        <h1>Política de privacidad</h1>
+        <p class="updated">Última actualización: 29 de noviembre de 2026</p>
+
+        <p class="summary">
+          <strong>En resumen:</strong> Dot Workout funciona en tu navegador y tus entrenamientos se
+          quedan en tu dispositivo. No tiene cuentas, analíticas, anuncios ni seguimiento, y no
+          vende ni comparte nada sobre ti.
+        </p>
+
+        <h2>Quién lo gestiona</h2>
+        <p>
+          Dot Workout (el editor en <code>workout.javierferrersb.dev</code> y el servidor MCP en
+          <code>mcp.javierferrersb.dev</code>) es un proyecto gratuito y de código abierto que
+          gestiona Javier Ferrer Sánchez-Barcaiztegui, desarrollador independiente y responsable de
+          los datos que se describen aquí. El código es público en
+          <a href="https://github.com/javierferrersb/dotworkout">GitHub</a>, así que puedes
+          comprobar todo lo que dice esta página.
+        </p>
+
+        <h2>El editor</h2>
+        <ul>
+          <li>
+            <strong>Los entrenamientos se quedan en tu dispositivo.</strong> Se crean y se
+            convierten en archivos en tu navegador, y nunca se suben.
+          </li>
+          <li>
+            <strong>Los enlaces compartidos llevan el entrenamiento dentro.</strong> Va después del
+            <code>#</code> del enlace, una parte que los navegadores nunca envían al servidor.
+            Cualquiera a quien le des el enlace puede abrir el entrenamiento.
+          </li>
+          <li>
+            <strong>Tu navegador recuerda algunas cosas en local:</strong> el entrenamiento que
+            estás editando, tu idioma y tema, y si ya has visto la guía para guardar. Se guardan en
+            el almacenamiento del navegador, nunca se envían a ningún sitio, y puedes borrarlas
+            eliminando los datos del sitio.
+          </li>
+          <li><strong>Sin cookies</strong>, analíticas, anuncios ni scripts de terceros.</li>
+        </ul>
+
+        <h2>El servidor MCP para asistentes de IA</h2>
+        <p>
+          Si usas Dot Workout a través de un asistente de IA como Claude o ChatGPT, el asistente
+          envía al servidor el entrenamiento que quiere crear. El servidor lo crea, devuelve un
+          enlace y no guarda nada: no tiene base de datos, cuentas ni sesiones. La conversación con
+          el asistente se rige por la política de privacidad de ese asistente. La versión local
+          (<code>npx @dotworkout/mcp</code>) se ejecuta en tu ordenador y no contacta con el
+          servidor.
+        </p>
+
+        <h2>Alojamiento</h2>
+        <p>
+          Los dos sitios están alojados en
+          <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, que gestiona cada petición y
+          guarda durante poco tiempo registros estándar (como tu dirección IP, la dirección que
+          visitaste y tu navegador) para hacer funcionar y proteger el servicio. Dot Workout no usa
+          esos registros para nada más.
+        </p>
+
+        <h2>Garmin Connect</h2>
+        <p>
+          Se está creando una versión para Garmin que envía los entrenamientos directamente a tu
+          cuenta de Garmin, y todavía no está disponible. Cuando lo esté, funcionará así:
+        </p>
+        <ul>
+          <li>
+            Tú decides vincular tu cuenta de Garmin Connect a través de la página de inicio de
+            sesión de Garmin. Dot Workout nunca ve tu contraseña de Garmin.
+          </li>
+          <li>
+            Dot Workout solo <strong>crea y programa los entrenamientos que pidas</strong>. No leerá
+            tus actividades, tus datos de salud ni ningún otro dato de tus dispositivos Garmin.
+          </li>
+          <li>
+            Lo único que guarda es el token de acceso que Garmin emite para tu cuenta, cifrado en
+            Vercel, para poder enviar el siguiente entrenamiento sin que vuelvas a iniciar sesión.
+          </li>
+          <li>
+            Puedes desvincularla cuando quieras, desde Dot Workout o desde Garmin Connect. Al
+            desvincularla se borra el token.
+          </li>
+          <li>
+            Nada de Garmin se vende, se comparte ni se pasa a proveedores de IA o de analíticas.
+          </li>
+        </ul>
+        <p>Esta página se actualizará antes de que esa versión esté disponible.</p>
+
+        <h2>Tus derechos</h2>
+        <p>
+          Hoy Dot Workout no guarda ningún dato personal tuyo, así que normalmente no hay nada que
+          consultar ni borrar. Cuando exista la vinculación con Garmin, podrás preguntar qué se
+          guarda sobre ti o pedir que se borre. Si estás en la UE o el Reino Unido, también puedes
+          reclamar ante tu autoridad de protección de datos.
+        </p>
+
+        <h2>Cambios y contacto</h2>
+        <p>
+          Los cambios en esta página aparecerán aquí, con una fecha nueva, y en el historial del
+          proyecto en GitHub. Para preguntas o solicitudes,
+          <a href="https://github.com/javierferrersb/dotworkout/issues"
+            >abre una incidencia en GitHub</a
+          >.
+        </p>
+      </article>
+    </main>
+    <script>
+      // Mark the current language and remember a switch, like the app's own language menu.
+      (function () {
+        var lang = document.documentElement.lang;
+        document.querySelectorAll("[data-lang]").forEach(function (link) {
+          if (link.dataset.lang === lang) link.setAttribute("aria-current", "true");
+          link.addEventListener("click", function () {
+            try {
+              localStorage.setItem("dotworkout.locale", link.dataset.lang);
+            } catch (error) {
+              return;
+            }
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>
