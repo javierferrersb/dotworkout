@@ -29,14 +29,25 @@
   let beat = $state(0);
   let visible = $state(false);
   let seen = false;
+  // Which way the last change went, so a screen slides in from the right when
+  // moving on (the loop back to the first screen included) and from the left
+  // when going back. Nothing slides until the first change.
+  let forward = $state(true);
+  let moved = $state(false);
   // Someone picked a step themselves: stop playing and let them read it.
   let held = $state(reduced);
   let root: HTMLElement;
 
   const playing = $derived(visible && !held);
 
+  /** Shows screen `index`, counted past the end to loop round going forward. */
   function show(index: number) {
-    step = (index + SCREENS.length) % SCREENS.length;
+    const next = (index + SCREENS.length) % SCREENS.length;
+    if (next !== step) {
+      forward = index > step;
+      moved = true;
+    }
+    step = next;
     beat += 1;
   }
 
@@ -88,8 +99,9 @@
             src={screen.src}
             alt={index === step ? t(screen.alt) : ""}
             aria-hidden={index !== step}
-            class:before={index < step}
-            class:after={index > step}
+            class:off={index !== step}
+            class:enter={moved && index === step}
+            class:back={!forward}
             width="396"
             height="484"
             draggable="false"
@@ -206,15 +218,39 @@
     user-select: none;
   }
 
-  /* Pushed like watchOS navigation: the next screen comes in from the right. */
-  img.before {
+  /* Pushed like watchOS navigation: the next screen comes in from the right
+     and the old one leaves to the left; going back does the opposite. The
+     screen coming in animates from its side, so the loop from the last screen
+     to the first still moves forward. */
+  img.off {
     transform: translateX(-28%);
     opacity: 0;
   }
 
-  img.after {
+  img.off.back {
     transform: translateX(28%);
-    opacity: 0;
+  }
+
+  img.enter {
+    animation: enter 360ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  img.enter.back {
+    animation-name: enter-back;
+  }
+
+  @keyframes enter {
+    from {
+      transform: translateX(28%);
+      opacity: 0;
+    }
+  }
+
+  @keyframes enter-back {
+    from {
+      transform: translateX(-28%);
+      opacity: 0;
+    }
   }
 
   /* A fingertip: it lands, presses, and lets go with a ripple. */
@@ -384,6 +420,7 @@
   @media (prefers-reduced-motion: reduce) {
     img {
       transition: none;
+      animation: none !important;
     }
   }
 </style>
