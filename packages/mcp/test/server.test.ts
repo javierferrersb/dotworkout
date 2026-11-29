@@ -146,7 +146,7 @@ describe("2026-07-28 clients", () => {
       },
     });
     assert.equal(result["isError"], true);
-    assert.match(result["content"][0]["text"], /SWIMMING has no POWER target \(block 1\)/);
+    assert.match(result["content"][0]["text"], /block 1: SWIMMING has no power target/);
   });
 
   it("validate with a structured verdict", async () => {
@@ -196,11 +196,11 @@ describe("2026-07-28 clients", () => {
       await inspect(NORWEGIAN),
       [
         "Norwegian 4×4 — RUNNING",
-        "  warmup    10min",
+        "  warmup    10:00",
         "  repeat 4×",
         "    work      4:00 · heart rate zone 4",
         "    recovery  3:00",
-        "  cooldown  5min",
+        "  cooldown  5:00",
       ].join("\n"),
     );
 
@@ -216,6 +216,41 @@ describe("2026-07-28 clients", () => {
       }),
       ["Workout — RUNNING", "  work      5 km · pace 4:40–4:30/km", "total 5 km"].join("\n"),
     );
+  });
+
+  it("count the repeats as well as the distinct steps", async () => {
+    const created = await modern("tools/call", { name: "create_workout", arguments: NORWEGIAN });
+    assert.equal(created["structuredContent"]["steps"], 4);
+    assert.equal(created["structuredContent"]["stepsWithRepeats"], 10);
+    assert.match(created["content"][0]["text"], /4 steps \(10 with the repeats\)/);
+  });
+
+  it("read paces back in miles when the workout is in miles", async () => {
+    const created = await modern("tools/call", {
+      name: "create_workout",
+      arguments: {
+        activity: "RUNNING",
+        blocks: [
+          { work: { distance: "1mi" }, repeat: 3, alert: { kind: "pace", pace: "7:15/mi" } },
+        ],
+      },
+    });
+    const result = await modern("tools/call", {
+      name: "inspect_workout",
+      arguments: { source: created["structuredContent"]["link"] },
+    });
+    assert.match(result["content"][0]["text"], /1 mi · pace 7:15\/mi/);
+  });
+
+  it("describe a sport in the names create_workout takes", async () => {
+    const result = await modern("tools/call", {
+      name: "describe_activity",
+      arguments: { activity: "SWIMMING" },
+    });
+    const text: string = result["content"][0]["text"];
+    assert.match(text, /goals: {3}distance, distance \+ sendOff, time, open/);
+    assert.match(text, /targets: heartRateZone, heartRateRange/);
+    assert.doesNotMatch(text, /DISTANCE_TIME|display_name|HEART_RATE/);
   });
 
   it("still read a link passed the 0.5 way, as link", async () => {
@@ -291,6 +326,27 @@ describe("the local server", () => {
       assert.notEqual(result["isError"], true, result["content"][0]["text"]);
       assert.match(result["content"][0]["text"], /^Norwegian 4×4 — RUNNING\n/);
     }
+  });
+
+  it("still hands over the link when the file cannot be written", async () => {
+    const local: LocalAccess = {
+      write() {
+        throw new Error("ENOENT: no such directory");
+      },
+      read() {
+        throw new Error("unused");
+      },
+      validate: () => ({ errors: [], warnings: [] }),
+      qr: () => undefined,
+    };
+    const result = await modern(
+      "tools/call",
+      { name: "create_workout", arguments: { ...NORWEGIAN, outputPath: "/nope/x.workout" } },
+      createMcpHandler(() => buildServer({ site: SITE, local })),
+    );
+    assert.notEqual(result["isError"], true);
+    assert.match(result["structuredContent"]["warnings"][0], /^Could not write \/nope\/x\.workout/);
+    assert.match(result["content"][0]["text"], /\[Open the workout\]\(https:/);
   });
 
   it("hands over the link as a markdown link to paste", async () => {

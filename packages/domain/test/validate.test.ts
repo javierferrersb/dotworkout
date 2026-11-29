@@ -216,6 +216,17 @@ describe("structural invariants come from protovalidate, not hand-written checks
     );
   });
 
+  it("points a structural error at the step, with list indexes", () => {
+    const binary = swim("x").repeat(4).of(100).hrRange(160, 120).build();
+    const issue = validateWorkout(binary).errors.find(
+      (e) => e.code === "structural.heart_rate_range.bounds_ordered",
+    );
+    strictEqual(
+      issue?.path,
+      "custom_workout.interval_blocks[0].interval_steps[0].workout_step.workout_alert.heart_rate_range_alert.heart_rate_range",
+    );
+  });
+
   it("catches both containers being set at once", () => {
     const binary = swim("x").set(100).build();
     const other = singleGoal(CustomWorkout_ActivityType.CYCLING, {

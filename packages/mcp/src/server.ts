@@ -85,7 +85,8 @@ const createOutput = z.object({
     ),
   fileName: z.string(),
   sizeBytes: z.number(),
-  steps: z.number(),
+  steps: z.number().describe("distinct steps, counting a repeated set once"),
+  stepsWithRepeats: z.number().describe("steps as performed, every repetition counted"),
   totalDistance: z.string().optional(),
   warnings: z.array(z.string()),
   savedTo: z.string().optional().describe("where the file was written, when it was"),
@@ -258,17 +259,23 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
         return failure(`Not built: ${(error as Error).message}`);
       }
 
+      // A file that could not be written still leaves a good workout: the
+      // link carries it, so say what went wrong and hand the link over anyway.
       let savedTo: string | undefined;
+      let writeError: string | undefined;
       if (outputPath !== undefined && local !== undefined) {
         try {
           savedTo = local.write(outputPath, bytes);
         } catch (error) {
-          return failure(`Built, but could not write ${outputPath}: ${(error as Error).message}`);
+          writeError = `Could not write ${outputPath}: ${(error as Error).message}. The link below still has the whole workout.`;
         }
       }
 
       const custom = decode(bytes).customWorkout;
-      const stepCount = custom === undefined ? 0 : steps(custom).length;
+      const views = custom === undefined ? [] : steps(custom);
+      const stepCount = views.length;
+      // "1 step" for 8 × 50 m reads as if the repeats were lost.
+      const performed = views.reduce((sum, view) => sum + view.repetitions, 0);
       const total = custom === undefined ? "" : totalOf(custom);
       const link = workoutLink(bytes, {
         origin: site,
@@ -276,13 +283,17 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
       });
       const fileName = fileNameFor(spec.name ?? "workout");
 
+      const counted =
+        `${stepCount} ${stepCount === 1 ? "step" : "steps"}` +
+        (performed === stepCount ? "" : ` (${performed} with the repeats)`);
       const lines = [
-        `Built ${spec.name === undefined ? "the workout" : `"${spec.name}"`}: ${stepCount} ${stepCount === 1 ? "step" : "steps"}` +
+        `Built ${spec.name === undefined ? "the workout" : `"${spec.name}"`}: ${counted}` +
           (total === "" ? "" : `, ${total} total`) +
           ` (${fileName}, ${bytes.length} bytes).`,
       ];
       if (savedTo !== undefined) lines.push(`Wrote ${savedTo}.`);
-      if (warnings.length > 0) lines.push(`Warnings:\n${bullets(warnings)}`);
+      const allWarnings = writeError === undefined ? [...warnings] : [writeError, ...warnings];
+      if (allWarnings.length > 0) lines.push(`Warnings:\n${bullets(allWarnings)}`);
       lines.push(LINK_RULE, markdownLink(link));
 
       const qr = local?.qr(link);
@@ -294,8 +305,9 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
         fileName,
         sizeBytes: bytes.length,
         steps: stepCount,
+        stepsWithRepeats: performed,
         ...(total === "" ? {} : { totalDistance: total }),
-        warnings,
+        warnings: allWarnings,
         ...(savedTo === undefined ? {} : { savedTo }),
       };
 
@@ -341,7 +353,13 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
     async (input) => {
       const { link, path } = input as typeof input & { path?: string };
       const source = input.source ?? link ?? path;
-      if (source === undefined) return failure("Give source: a dotworkout link or a file path.");
+      if (source === undefined) {
+        return failure(
+          local === undefined
+            ? "Give source: a dotworkout link, or its #w=… part."
+            : "Give source: a dotworkout link, or the path to a .workout file.",
+        );
+      }
       let bytes: Uint8Array;
       let title = "Workout";
       const at = source.indexOf("#");

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { decode } from "@dotworkout/codec";
 import { steps, totalDistance, validateWorkout } from "@dotworkout/domain";
-import { buildWorkout } from "../src/workout.js";
+import { buildWorkout, toAlertSpec } from "../src/workout.js";
 
 test("a swim spec becomes a valid workout", () => {
   const bytes = buildWorkout({
@@ -60,4 +60,30 @@ test("a bike takes every target the device offers", () => {
   const result = validateWorkout(binary);
   assert.equal(result.ok, true);
   assert.equal(result.warnings.length, 0, JSON.stringify(result.warnings));
+});
+
+test("ranges written high to low go in order, as the Watch needs them", () => {
+  assert.deepEqual(toAlertSpec({ kind: "heartRateRange", from: 170, to: 150 }), {
+    kind: "heartRateRange",
+    from: 150,
+    to: 170,
+  });
+  assert.deepEqual(toAlertSpec({ kind: "powerRange", from: 250, to: 200 }), {
+    kind: "powerRange",
+    from: 200,
+    to: 250,
+  });
+  assert.deepEqual(toAlertSpec({ kind: "cadenceRange", from: 95, to: 85 }), {
+    kind: "cadenceRange",
+    from: 85,
+    to: 95,
+  });
+
+  const bytes = buildWorkout({
+    activity: "CYCLING",
+    blocks: [
+      { repeat: 1, work: { time: "5min" }, alert: { kind: "heartRateRange", from: 170, to: 150 } },
+    ],
+  }).toBytes({ skipValidation: true });
+  assert.deepEqual(validateWorkout(decode(bytes)).errors, []);
 });

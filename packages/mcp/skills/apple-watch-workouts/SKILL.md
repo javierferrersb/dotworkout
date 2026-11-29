@@ -60,8 +60,9 @@ markdown link.
 2. **Write the plan as a spec** (format below). When the user gives zones,
    paces or watts, use them; when they don't, pick sensible defaults and say
    what you picked.
-3. **Validate** with `validate_workout`. It names the step that is wrong. Fix and
-   re-validate rather than guessing.
+3. **Validate** with `validate_workout`. It reports every problem at once, each
+   starting with the step it is in (`block 2: …`). Fix them all and re-validate
+   rather than guessing.
 4. **Create** with `create_workout` and give the user the markdown link it
    returns.
 5. To read a workout back (a link someone shared, or a file), use
@@ -129,7 +130,8 @@ Two traps:
 | `cadence`        | `{ "kind": "cadence", "perMinute": 90 }`                      |
 | `cadenceRange`   | `{ "kind": "cadenceRange", "from": 85, "to": 95 }`            |
 
-Paces work in `/km` and `/mi`; the server converts them. Heart-rate zones are
+Paces work in `/km` and `/mi`; the server converts them. A range can be
+written either way round (`"from": 155, "to": 140` is fine). Heart-rate zones are
 the wearer's own zones on the Watch, so a zone is usually better than made-up
 beats per minute.
 

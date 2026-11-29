@@ -38,17 +38,28 @@ const pace = z
   .regex(PACE, 'a pace like "4:30/km" or "7:15/mi"')
   .describe('time per km or mile, e.g. "4:30/km", "7:15/mi"');
 
+// Either end of a range may come first: the server puts them in order, because
+// the Watch refuses a range whose lower bound is above its upper one.
+const ANY_ORDER = "the other end; order does not matter";
+
 const alert = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("heartRateZone"), zone: z.number().int().min(1).max(5) }),
   z.object({
     kind: z.literal("heartRateRange"),
-    from: z.number().describe("beats per minute"),
-    to: z.number(),
+    from: z.number().describe("beats per minute, e.g. 140"),
+    to: z.number().describe(ANY_ORDER),
   }),
-  z.object({ kind: z.literal("cadence"), perMinute: z.number() }),
-  z.object({ kind: z.literal("cadenceRange"), from: z.number(), to: z.number() }),
+  z.object({
+    kind: z.literal("cadence"),
+    perMinute: z.number().describe("steps per minute running, revolutions per minute cycling"),
+  }),
+  z.object({
+    kind: z.literal("cadenceRange"),
+    from: z.number(),
+    to: z.number().describe(ANY_ORDER),
+  }),
   z.object({ kind: z.literal("power"), watts: z.number() }),
-  z.object({ kind: z.literal("powerRange"), from: z.number(), to: z.number() }),
+  z.object({ kind: z.literal("powerRange"), from: z.number(), to: z.number().describe(ANY_ORDER) }),
   z.object({ kind: z.literal("pace"), pace: pace }),
   z.object({
     kind: z.literal("paceRange"),
@@ -56,9 +67,7 @@ const alert = z.discriminatedUnion("kind", [
     to: pace.describe('the other end, e.g. "4:20/km"; order does not matter'),
   }),
   z.object({ kind: z.literal("kmh"), kmh: z.number().describe("speed in km/h, e.g. 30") }),
-  z.object({ kind: z.literal("kmhRange"), from: z.number(), to: z.number() }),
-  z.object({ kind: z.literal("speed"), metersPerSecond: z.number() }),
-  z.object({ kind: z.literal("speedRange"), slower: z.number(), faster: z.number() }),
+  z.object({ kind: z.literal("kmhRange"), from: z.number(), to: z.number().describe(ANY_ORDER) }),
 ]);
 
 export type AlertInput = z.infer<typeof alert>;
@@ -68,7 +77,7 @@ export type AlertInput = z.infer<typeof alert>;
  * file stores metres per second, and asking a model to do that division is
  * asking for a target that is quietly wrong.
  */
-function paceSpeed(text: string): number {
+export function paceSpeed(text: string): number {
   const match = PACE.exec(text);
   if (match === null) throw new Error(`Cannot read "${text}" as a pace (try "4:30/km")`);
   return paceToMetersPerSecond(match[1]!, match[2]!.toLowerCase() as "km" | "mi");
@@ -76,6 +85,7 @@ function paceSpeed(text: string): number {
 
 /** The alert as the library takes it: paces and km/h become metres per second. */
 export function toAlertSpec(input: AlertInput): AlertSpec {
+  const ordered = (a: number, b: number) => ({ from: Math.min(a, b), to: Math.max(a, b) });
   switch (input.kind) {
     case "pace":
       return { kind: "speed", metersPerSecond: paceSpeed(input.pace) };
@@ -89,6 +99,10 @@ export function toAlertSpec(input: AlertInput): AlertSpec {
       const [a, b] = [speedToMetersPerSecond(input.from), speedToMetersPerSecond(input.to)];
       return { kind: "speedRange", slower: Math.min(a, b), faster: Math.max(a, b) };
     }
+    case "heartRateRange":
+    case "cadenceRange":
+    case "powerRange":
+      return { kind: input.kind, ...ordered(input.from, input.to) };
     default:
       return input;
   }

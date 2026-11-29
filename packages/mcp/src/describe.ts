@@ -8,15 +8,15 @@ import {
   type WorkoutAlert,
 } from "@dotworkout/codec";
 import {
-  alertShapeFor,
   capabilitiesFor,
   formatDistance,
-  formatDuration,
   showsPace,
   steps,
   totalDistance,
+  type Duration,
   type StepView,
 } from "@dotworkout/domain";
+import { goalNames, targetNames } from "./vocabulary.js";
 import type { Activity } from "./workout.js";
 
 /**
@@ -24,31 +24,41 @@ import type { Activity } from "./workout.js";
  * carry a copy each and had started to drift.
  */
 
+/**
+ * What the model needs to know about a sport beyond its goals and targets,
+ * said in create_workout's terms. The matrix's own notes are written for the
+ * composer and name proto fields, so they stay out of what the model reads.
+ */
+const NOTES: Record<string, string> = {
+  SWIMMING:
+    'Only swimming has send-offs: a distance goal with "sendOff": "2:00". A pool swim is the default location, so leave location out. There is no stroke field: put the stroke in label.',
+};
+
 export function describeActivity(activity: Activity): string {
   const outdoor = capabilitiesFor(activity, "outdoor");
   const indoor = capabilitiesFor(activity, "indoor");
 
   const lines = [
-    activity + (outdoor.enumerated ? "" : " (never enumerated: anything allowed, with a warning)"),
-    `  goals:  ${outdoor.goals.join(", ")}`,
-    `  alerts: ${outdoor.alerts.length === 0 ? "none" : outdoor.alerts.join(", ")}`,
+    activity +
+      (outdoor.enumerated ? "" : " (never checked on a device: anything allowed, with a warning)"),
+    `  goals:   ${goalNames(outdoor.goals)}`,
+    `  targets: ${targetNames(outdoor.alerts, activity)}`,
   ];
 
   const differsIndoors =
     indoor.goals.join() !== outdoor.goals.join() || indoor.alerts.join() !== outdoor.alerts.join();
   if (differsIndoors) {
-    lines.push(`  indoors: goals ${indoor.goals.join(", ")} · alerts ${indoor.alerts.join(", ")}`);
+    lines.push(
+      `  indoor:  goals ${goalNames(indoor.goals)} · targets ${targetNames(indoor.alerts, activity)}`,
+    );
   }
   if (outdoor.unverifiedAlerts.length > 0) {
-    lines.push(`  alerts, unverified (allowed, will warn): ${outdoor.unverifiedAlerts.join(", ")}`);
+    lines.push(
+      `  targets, unverified (allowed, will warn): ${targetNames(outdoor.unverifiedAlerts, activity)}`,
+    );
   }
-  if (outdoor.advisory !== undefined) lines.push(`  note:   ${outdoor.advisory}`);
-
-  for (const metric of outdoor.alerts) {
-    const shape = alertShapeFor(metric);
-    const readings = shape.readings ? " · current or average" : "";
-    lines.push(`    ${metric}: ${shape.styles.join(" | ")}${readings}`);
-  }
+  const note = NOTES[activity];
+  if (note !== undefined) lines.push(`  note:    ${note}`);
   return lines.join("\n");
 }
 
@@ -59,6 +69,12 @@ export function describeActivity(activity: Activity): string {
 export function describeWorkout(custom: CustomWorkout, fallbackTitle: string): string {
   const activity = CustomWorkout_ActivityType[custom.activityType];
   const paced = activity !== undefined && showsPace(activity);
+  // Paces read in the workout's own unit: miles if its distances are imperial.
+  const perMile = steps(custom).some(
+    (step) =>
+      (step.goal.kind === "distance" || step.goal.kind === "distanceTime") &&
+      ["mi", "yd", "ft"].includes(step.goal.distance.unit),
+  );
   const lines = [
     `${custom.displayName === undefined || custom.displayName === "" ? fallbackTitle : custom.displayName} — ${activity ?? "unknown activity"}`,
   ];
@@ -76,7 +92,7 @@ export function describeWorkout(custom: CustomWorkout, fallbackTitle: string): s
       kind = step.position.purpose === "unspecified" ? "step" : step.position.purpose;
     }
     const label = step.label === undefined || step.label === "" ? "" : `  ${step.label}`;
-    const alert = step.alert === undefined ? "" : ` · ${describeAlert(step.alert, paced)}`;
+    const alert = step.alert === undefined ? "" : ` · ${describeAlert(step.alert, paced, perMile)}`;
     lines.push(`${indent}${kind.padEnd(9)} ${goalOf(step)}${label}${alert}`);
   }
 
@@ -85,21 +101,30 @@ export function describeWorkout(custom: CustomWorkout, fallbackTitle: string): s
   return lines.join("\n");
 }
 
+/** Every duration as a clock, "0:45", "4:00" or "1:30:00", so a list reads alike. */
+export function clock(duration: Duration): string {
+  const factor = duration.unit === "h" ? 3600 : duration.unit === "min" ? 60 : 1;
+  const total = Math.round(duration.value * factor);
+  const [h, m, s] = [Math.floor(total / 3600), Math.floor((total % 3600) / 60), total % 60];
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+}
+
 function goalOf(step: StepView): string {
   switch (step.goal.kind) {
     case "distance":
       return formatDistance(step.goal.distance);
     case "time":
-      return formatDuration(step.goal.duration);
+      return clock(step.goal.duration);
     case "distanceTime":
-      return `${formatDistance(step.goal.distance)} on ${formatDuration(step.goal.duration)}`;
+      return `${formatDistance(step.goal.distance)} on ${clock(step.goal.duration)}`;
     default:
       return step.goal.kind;
   }
 }
 
 /** "heart rate zone 4", "pace 4:40–4:30/km", "power 250 W (average)"… */
-export function describeAlert(alert: WorkoutAlert, paced: boolean): string {
+export function describeAlert(alert: WorkoutAlert, paced: boolean, perMile = false): string {
   const average =
     alert.alertMetric === WorkoutAlert_AlertMetricEnum.AVERAGE ||
     alert.alertMetric === WorkoutAlert_AlertMetricEnum.POWER_AVERAGE
@@ -121,7 +146,7 @@ export function describeAlert(alert: WorkoutAlert, paced: boolean): string {
     const [a, b] = [metersPerSecond(lower), metersPerSecond(upper)];
     if (a === undefined || b === undefined) return `a speed target in units this does not read`;
     return paced
-      ? `pace ${range(pace(a), pace(b))}/km${average}`
+      ? `pace ${range(pace(a, perMile), pace(b, perMile))}/${perMile ? "mi" : "km"}${average}`
       : `speed ${range(kmh(a), kmh(b))} km/h${average}`;
   }
 
@@ -154,9 +179,9 @@ function metersPerSecond(bound: SpeedAlert_SpeedBound | undefined): number | und
   return speed.speed / per.value;
 }
 
-/** Minutes and seconds per kilometre: the slower the pace, the smaller the speed. */
-function pace(metersPerSecond: number): string {
-  const seconds = Math.round(1000 / metersPerSecond);
+/** Minutes and seconds per km or mile: the slower the pace, the smaller the speed. */
+function pace(metersPerSecond: number, perMile: boolean): string {
+  const seconds = Math.round((perMile ? 1609.344 : 1000) / metersPerSecond);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 

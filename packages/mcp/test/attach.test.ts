@@ -82,6 +82,14 @@ describe("file names", () => {
     strictEqual(fileNameFor("8×50 @ 1:00"), "8-50-1-00.workout");
   });
 
+  it("cuts a long name at a word, rather than making a 100-character file name", () => {
+    strictEqual(
+      fileNameFor("Pyramid — a really long name that keeps going and going to see what happens"),
+      "pyramid-a-really-long-name-that-keeps-going-and-going-to-see.workout",
+    );
+    strictEqual(fileNameFor("a".repeat(80)), `${"a".repeat(60)}.workout`);
+  });
+
   it("falls back rather than producing a nameless file", () => {
     strictEqual(fileNameFor(""), "workout.workout");
     strictEqual(fileNameFor("—"), "workout.workout");

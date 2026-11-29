@@ -17,7 +17,11 @@ export function fileNameFor(title: string): string {
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    .replace(/^-+|-+$/g, "")
+    // A long name makes an unwieldy file name; cut it at a word boundary.
+    .replace(/^(.{1,60})(?:-.*)?$/, "$1")
+    .slice(0, 60)
+    .replace(/-+$/, "");
   return `${slug === "" ? "workout" : slug}.workout`;
 }
 

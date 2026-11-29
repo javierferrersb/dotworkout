@@ -22,6 +22,7 @@
  * recourse and no obvious cause.
  */
 
+import { pathToString, type Path } from "@bufbuild/protobuf/reflect";
 import { createValidator, type Validator } from "@bufbuild/protovalidate";
 import {
   CustomWorkout_ActivityType,
@@ -404,9 +405,14 @@ function noteOf(entry: object): string | undefined {
   return "note" in entry && typeof entry.note === "string" ? entry.note : undefined;
 }
 
-/** Render a protovalidate field Path as a dotted string, or `$` for the root. */
-function pathOf(field: { toString(): string }): string {
-  const rendered = field.toString();
+/**
+ * Render a protovalidate field Path as a dotted string, or `$` for the root.
+ * The Path is an array of descriptors; its own toString() joins them as
+ * "field WorkoutBinary.custom_workout,[object Object],…", which loses the list
+ * indexes a reader needs to find the step.
+ */
+function pathOf(field: Path): string {
+  const rendered = pathToString(field);
   return rendered === "" ? "$" : rendered;
 }
 

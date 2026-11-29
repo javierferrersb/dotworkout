@@ -487,6 +487,42 @@ A pace target on a treadmill is fine, but cadence is not:
 }
 ```
 
+A pool swim marked indoor: Apple stores pool swims as outdoor, so leave
+`location` out for any swim.
+
+```json invalid
+{
+  "activity": "SWIMMING",
+  "location": "indoor",
+  "blocks": [{ "repeat": 4, "work": { "distance": "100m" } }]
+}
+```
+
+A send-off on a timed step: a send-off needs a distance to swim.
+
+```json invalid
+{
+  "activity": "SWIMMING",
+  "blocks": [{ "repeat": 4, "work": { "time": "2:00" }, "sendOff": "2:30" }]
+}
+```
+
+A target no Watch takes, such as 0 W or 400 bpm. Ranges may be written either
+way round; the server puts them in order.
+
+```json invalid
+{
+  "activity": "CYCLING",
+  "blocks": [
+    {
+      "repeat": 1,
+      "work": { "time": "5min" },
+      "alert": { "kind": "heartRateRange", "from": 0, "to": 400 }
+    }
+  ]
+}
+```
+
 A bare distance on a run: `"400"` is 400 km, so the server warns. Write
 `"400m"`.
 
