@@ -221,9 +221,9 @@ const en = {
 
   "install.heading": "Getting it onto your Watch",
   "install.download.step1": "Open Safari’s downloads and tap the file.",
-  "install.download.step2": "It opens in the Workout app from there.",
+  "install.download.step2": "It opens in the Fitness app from there.",
   "install.download.step3":
-    "If it does not, save it to Files, open it from there, then tap Share and choose Workout.",
+    "If it does not, save it to Files, open it from there, then tap Share and choose Fitness.",
   "install.chat.step1": "Open the link from the chat on your phone.",
   "install.chat.step2": "Tap Save the workout and follow the steps it shows.",
   "install.reopen":
@@ -242,7 +242,7 @@ const en = {
   "guide.step1.note": "At the bottom, or the top if you moved the bar there.",
   "guide.step2": "If a menu opens, choose Downloads.",
   "guide.step3": "Tap the workout in the list.",
-  "guide.step4": "The Workout app takes it from there.",
+  "guide.step4": "The Fitness app takes it from there.",
 
   "watch.heading": "Then, on your Watch",
   "watch.step1": "Open Workout, turn the Crown to the sport and tap the top-right button.",
@@ -253,10 +253,10 @@ const en = {
   "watch.alt3": "The Custom list with saved custom workouts",
   "watch.show": "Show step {n}",
 
-  "handoff.body": "Someone shared this workout with you. Save it, then open it in the Workout app.",
+  "handoff.body": "Someone shared this workout with you. Save it, then open it in the Fitness app.",
   "handoff.save": "Save the workout",
   "handoff.again": "Save it again",
-  "handoff.saved": "Saved to your downloads. Open it from there and the Workout app takes over.",
+  "handoff.saved": "Saved to your downloads. Open it from there and the Fitness app takes over.",
   "handoff.mine": "Build my own instead",
 
   "resume.text": "Picked up where you left off.",
@@ -516,9 +516,9 @@ const es: Record<MessageKey, string> = {
 
   "install.heading": "Cómo llevarlo al reloj",
   "install.download.step1": "Abre las descargas de Safari y pulsa el archivo.",
-  "install.download.step2": "Desde ahí se abre en la app Entreno.",
+  "install.download.step2": "Desde ahí se abre en la app Fitness.",
   "install.download.step3":
-    "Si no, guárdalo en Archivos, ábrelo desde ahí y pulsa Compartir y elige Entreno.",
+    "Si no, guárdalo en Archivos, ábrelo desde ahí y pulsa Compartir y elige Fitness.",
   "install.chat.step1": "Abre el enlace desde el chat en el móvil.",
   "install.chat.step2": "Pulsa «Guardar el entrenamiento» y sigue los pasos que aparecen.",
   "install.reopen": "Si no aparece, cierra la app Entreno del reloj y vuelve a abrirla.",
@@ -535,7 +535,7 @@ const es: Record<MessageKey, string> = {
   "guide.step1.note": "Abajo, o arriba si has movido la barra.",
   "guide.step2": "Si se abre un menú, elige Descargas.",
   "guide.step3": "Pulsa el entrenamiento en la lista.",
-  "guide.step4": "La app Entreno se encarga del resto.",
+  "guide.step4": "La app Fitness se encarga del resto.",
 
   "watch.heading": "Luego, en el reloj",
   "watch.step1":
@@ -549,10 +549,10 @@ const es: Record<MessageKey, string> = {
   "watch.show": "Ver el paso {n}",
 
   "handoff.body":
-    "Alguien ha compartido este entrenamiento contigo. Guárdalo y ábrelo en la app Entreno.",
+    "Alguien ha compartido este entrenamiento contigo. Guárdalo y ábrelo en la app Fitness.",
   "handoff.save": "Guardar el entrenamiento",
   "handoff.again": "Guardar otra vez",
-  "handoff.saved": "Guardado en tus descargas. Ábrelo desde ahí y la app Entreno se encarga.",
+  "handoff.saved": "Guardado en tus descargas. Ábrelo desde ahí y la app Fitness se encarga.",
   "handoff.mine": "Prefiero crear el mío",
 
   "resume.text": "Retomamos donde lo dejaste.",
