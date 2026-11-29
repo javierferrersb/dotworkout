@@ -220,10 +220,9 @@ const en = {
   "send.done": "Done",
 
   "install.heading": "Getting it onto your Watch",
-  "install.download.step1": "Open Safari’s downloads and tap the file.",
-  "install.download.step2": "It opens in the Fitness app from there.",
-  "install.download.step3":
-    "If it does not, save it to Files, open it from there, then tap Share and choose Fitness.",
+  "install.files":
+    "If Fitness doesn’t open it, save it to Files, open it from there, then tap Share and choose Fitness.",
+  "install.toPhone": "Send it to your iPhone first: Share, then Scan to phone.",
   "install.chat.step1": "Open the link from the chat on your phone.",
   "install.chat.step2": "Tap Save the workout and follow the steps it shows.",
   "install.reopen":
@@ -520,10 +519,9 @@ const es: Record<MessageKey, string> = {
   "send.done": "Listo",
 
   "install.heading": "Cómo llevarlo al reloj",
-  "install.download.step1": "Abre las descargas de Safari y pulsa el archivo.",
-  "install.download.step2": "Desde ahí se abre en la app Fitness.",
-  "install.download.step3":
-    "Si no, guárdalo en Archivos, ábrelo desde ahí y pulsa Compartir y elige Fitness.",
+  "install.files":
+    "Si Fitness no lo abre, guárdalo en Archivos, ábrelo desde ahí, pulsa Compartir y elige Fitness.",
+  "install.toPhone": "Primero envíalo al iPhone: Compartir y luego Escanear en el móvil.",
   "install.chat.step1": "Abre el enlace desde el chat en el móvil.",
   "install.chat.step2": "Pulsa «Guardar el entrenamiento» y sigue los pasos que aparecen.",
   "install.reopen": "Si no aparece, cierra la app Entreno del reloj y vuelve a abrirla.",

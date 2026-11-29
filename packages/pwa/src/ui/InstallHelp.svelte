@@ -1,34 +1,32 @@
 <script lang="ts">
-  import { fly } from "svelte/transition";
-  import { Info } from "@lucide/svelte";
+  import { Info, Smartphone } from "@lucide/svelte";
   import type { ShareRoute } from "../application/share.js";
   import { t } from "../i18n/locale.svelte.js";
   import { modals } from "./modal.svelte.js";
-  import type { MessageKey } from "../i18n/messages.js";
+  import { isIos, isIosSafari } from "./platform.js";
+  import SaveGuide from "./SaveGuide.svelte";
 
   interface Props {
+    /** Shown or not. It stays mounted either way: see below. */
+    open: boolean;
     source: ShareRoute;
     onclose: (suppress: boolean) => void;
   }
-  let { source, onclose }: Props = $props();
+  let { open, source, onclose }: Props = $props();
 
   let suppress = $state(false);
 
-  const ROUTES: Record<ShareRoute, readonly MessageKey[]> = {
-    download: ["install.download.step1", "install.download.step2", "install.download.step3"],
-    chat: ["install.chat.step1", "install.chat.step2"],
-  };
-
-  let steps = $derived(ROUTES[source]);
-
   let sheet = $state<HTMLElement | undefined>(undefined);
 
-  $effect(() => (sheet === undefined ? undefined : modals.enter(sheet)));
+  $effect(() => (open && sheet !== undefined ? modals.enter(sheet) : undefined));
 </script>
 
-<svelte:window onkeydown={(event) => event.key === "Escape" && onclose(suppress)} />
+<svelte:window onkeydown={(event) => open && event.key === "Escape" && onclose(suppress)} />
 
-<div class="scrim">
+<!-- Mounted, hidden, from the start rather than when Download is pressed:
+     the download that press starts on iOS cancels any picture still loading,
+     so the guide's screens have to be in by then. -->
+<div class="scrim" hidden={!open}>
   <button class="dismiss" onclick={() => onclose(suppress)} aria-label="Close"></button>
 
   <div
@@ -38,20 +36,37 @@
     role="dialog"
     aria-modal="true"
     aria-label={t("install.heading")}
-    transition:fly={{ y: 12, duration: 220 }}
   >
     <h2>{t("install.heading")}</h2>
 
-    <ol>
-      {#each steps as step, index (step)}
-        <li>
-          <span class="n">{index + 1}</span>
-          <span>{t(step)}</span>
-        </li>
-      {/each}
-    </ol>
+    {#if source === "chat"}
+      <ol>
+        <li><span class="n">1</span><span>{t("install.chat.step1")}</span></li>
+        <li><span class="n">2</span><span>{t("install.chat.step2")}</span></li>
+      </ol>
+    {/if}
 
-    <p class="reopen">
+    <div hidden={source !== "download"}>
+      <SaveGuide sections={isIosSafari ? ["safari", "watch"] : ["watch"]} plain />
+    </div>
+
+    {#if source === "download"}
+      {#if isIos}
+        <p class="note">
+          <Info size={15} strokeWidth={2.2} />
+          <span>{t("install.files")}</span>
+        </p>
+      {:else}
+        <!-- Only an iPhone puts a workout on the Watch, so a computer or an
+             Android phone has to pass it on first. -->
+        <p class="note">
+          <Smartphone size={15} strokeWidth={2.2} />
+          <span>{t("install.toPhone")}</span>
+        </p>
+      {/if}
+    {/if}
+
+    <p class="note">
       <Info size={15} strokeWidth={2.2} />
       <span>{t("install.reopen")}</span>
     </p>
@@ -66,18 +81,26 @@
 </div>
 
 <style>
+  /* Scrolls when the sheet is taller than the screen, as it is on a phone
+     with the guide in it; "safe" keeps the top reachable. */
   .scrim {
     position: fixed;
     inset: 0;
     background: rgba(0, 0, 0, 0.5);
     display: grid;
     place-items: center;
+    place-items: safe center;
     padding: 24px;
+    overflow-y: auto;
     z-index: 25;
   }
 
+  .scrim[hidden] {
+    display: none;
+  }
+
   .dismiss {
-    position: absolute;
+    position: fixed;
     inset: 0;
     cursor: default;
   }
@@ -96,6 +119,14 @@
     display: grid;
     gap: 16px;
     box-shadow: var(--shadow-pop);
+    animation: rise 220ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 12px;
+    }
   }
 
   h2 {
@@ -135,7 +166,7 @@
     font-weight: 500;
   }
 
-  .reopen {
+  .note {
     display: flex;
     align-items: flex-start;
     gap: 10px;
@@ -148,7 +179,12 @@
     line-height: 1.45;
   }
 
-  .reopen :global(svg) {
+  /* The two notes read as one block. */
+  .note + .note {
+    margin-top: -8px;
+  }
+
+  .note :global(svg) {
     flex: none;
     margin-top: 1px;
     color: var(--text-tertiary);
@@ -182,6 +218,12 @@
   @media (hover: hover) and (pointer: fine) {
     .close:hover {
       background: var(--ink-hover);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sheet {
+      animation: none;
     }
   }
 </style>

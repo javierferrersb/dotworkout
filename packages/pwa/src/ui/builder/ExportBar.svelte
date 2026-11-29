@@ -161,9 +161,7 @@
 {#if sending}
   <SendPanel draft={session.workout} onclose={() => (sending = false)} />
 {/if}
-{#if helping}
-  <InstallHelp source={helping} onclose={closeHelp} />
-{/if}
+<InstallHelp open={helping !== undefined} source={helping ?? "download"} onclose={closeHelp} />
 
 <style>
   .export {

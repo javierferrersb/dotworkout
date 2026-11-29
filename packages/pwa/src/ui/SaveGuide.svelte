@@ -104,7 +104,14 @@
    * The parts to walk through, in order. Safari's part only applies to Safari
    * on an iPhone or iPad; everyone ends up on the Watch.
    */
-  let { sections }: { sections: readonly SectionId[] } = $props();
+  let {
+    sections,
+    plain = false,
+  }: {
+    sections: readonly SectionId[];
+    /** Without its own card, for a sheet that already is one. */
+    plain?: boolean;
+  } = $props();
 
   /** How long each screen stays up while it plays by itself. */
   const DWELL = 3000;
@@ -270,7 +277,7 @@
   });
 </script>
 
-<section bind:this={root} style:--dwell="{dwell}ms">
+<section bind:this={root} class:plain style:--dwell="{dwell}ms">
   {#if sections.length > 1}
     <div class="parts">
       {#each sections as id (id)}
@@ -369,6 +376,12 @@
     border: 1px solid var(--hairline);
     border-radius: var(--radius-card);
     background: var(--bg-surface);
+  }
+
+  section.plain {
+    padding: 0;
+    border: 0;
+    background: none;
   }
 
   h2 {
