@@ -107,10 +107,16 @@
   let {
     sections,
     plain = false,
+    compact = false,
   }: {
     sections: readonly SectionId[];
     /** Without its own card, for a sheet that already is one. */
     plain?: boolean;
+    /**
+     * One line for the current step and a dot per step, instead of the whole
+     * list, for a sheet that has to fit on a phone screen.
+     */
+    compact?: boolean;
   } = $props();
 
   /** How long each screen stays up while it plays by itself. */
@@ -277,7 +283,7 @@
   });
 </script>
 
-<section bind:this={root} class:plain style:--dwell="{dwell}ms">
+<section bind:this={root} class:plain class:compact style:--dwell="{dwell}ms">
   {#if sections.length > 1}
     <div class="parts">
       {#each sections as id (id)}
@@ -337,33 +343,67 @@
     </button>
   </div>
 
-  <!-- Every part's steps share one cell, so the card keeps the height of the
-       longest and nothing below it jumps when the demo moves between parts. -->
-  <div class="lists">
-    {#each sections as id (id)}
-      <ol class:shown={current.id === id} inert={current.id !== id} aria-hidden={current.id !== id}>
-        {#each steps as screen, index (screen.src)}
-          {#if screen.id === id}
-            <li>
-              <button
-                class:on={index === step}
-                aria-current={index === step ? "step" : undefined}
-                onclick={() => choose(index)}
-              >
-                <span class="num">{screen.index + 1}</span>
-                <span class="text">{t(screen.text)}</span>
-                {#if index === step && playing && settled}
-                  {#key beat}
-                    <span class="bar" aria-hidden="true"></span>
-                  {/key}
-                {/if}
-              </button>
-            </li>
+  {#if compact}
+    <!-- Every step's line shares one cell, so the sheet keeps the height of
+         the longest and nothing below it jumps. -->
+    <div class="lines" aria-live="polite">
+      {#each steps as screen, index (screen.src)}
+        <p class="line" class:shown={index === step} aria-hidden={index !== step}>
+          <span class="num">{screen.index + 1}</span>
+          <span class="text">{t(screen.text)}</span>
+          {#if index === step && playing && settled}
+            {#key beat}
+              <span class="bar" aria-hidden="true"></span>
+            {/key}
           {/if}
-        {/each}
-      </ol>
-    {/each}
-  </div>
+        </p>
+      {/each}
+    </div>
+    <div class="dots">
+      {#each steps as screen, index (screen.src)}
+        {#if screen.id === current.id}
+          <button
+            class:on={index === step}
+            aria-current={index === step ? "step" : undefined}
+            aria-label={t("watch.show", { n: screen.index + 1 })}
+            onclick={() => choose(index)}
+          ></button>
+        {/if}
+      {/each}
+    </div>
+  {:else}
+    <!-- Every part's steps share one cell, so the card keeps the height of the
+       longest and nothing below it jumps when the demo moves between parts. -->
+    <div class="lists">
+      {#each sections as id (id)}
+        <ol
+          class:shown={current.id === id}
+          inert={current.id !== id}
+          aria-hidden={current.id !== id}
+        >
+          {#each steps as screen, index (screen.src)}
+            {#if screen.id === id}
+              <li>
+                <button
+                  class:on={index === step}
+                  aria-current={index === step ? "step" : undefined}
+                  onclick={() => choose(index)}
+                >
+                  <span class="num">{screen.index + 1}</span>
+                  <span class="text">{t(screen.text)}</span>
+                  {#if index === step && playing && settled}
+                    {#key beat}
+                      <span class="bar" aria-hidden="true"></span>
+                    {/key}
+                  {/if}
+                </button>
+              </li>
+            {/if}
+          {/each}
+        </ol>
+      {/each}
+    </div>
+  {/if}
 </section>
 
 <style>
@@ -382,6 +422,77 @@
     padding: 0;
     border: 0;
     background: none;
+  }
+
+  section.compact {
+    --stage: 220px;
+    gap: 10px;
+  }
+
+  .lines {
+    display: grid;
+    width: 100%;
+  }
+
+  /* Every line takes the height of the longest, so a short one is centred
+     in it rather than left at the top over an empty row. */
+  .line {
+    grid-area: 1 / 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 8px 10px;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    background: var(--bg-raised);
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--text-primary);
+    visibility: hidden;
+  }
+
+  .line.shown {
+    visibility: visible;
+  }
+
+  .line .num {
+    margin-top: 0;
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+
+  .dots {
+    display: flex;
+    justify-content: center;
+    margin-top: -4px;
+  }
+
+  /* A finger-sized target around a small dot. */
+  .dots button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 24px;
+  }
+
+  .dots button::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--hairline-strong);
+    transition:
+      background-color 200ms ease,
+      width 200ms ease;
+  }
+
+  .dots button.on::after {
+    width: 18px;
+    border-radius: 4px;
+    background: var(--text-secondary);
   }
 
   h2 {
@@ -424,7 +535,7 @@
     position: relative;
     container-type: size;
     width: 100%;
-    height: 240px;
+    height: var(--stage, 240px);
     border-radius: 14px;
     background: var(--bg-raised);
     clip-path: inset(0 round 14px);

@@ -17,8 +17,15 @@
   let suppress = $state(false);
 
   let sheet = $state<HTMLElement | undefined>(undefined);
+  let scrim = $state<HTMLElement | undefined>(undefined);
 
   $effect(() => (open && sheet !== undefined ? modals.enter(sheet) : undefined));
+
+  // It stays mounted between showings, so start each one at the top: on a
+  // phone the sheet is taller than the screen and would open part-scrolled.
+  $effect(() => {
+    if (open && scrim !== undefined) scrim.scrollTop = 0;
+  });
 </script>
 
 <svelte:window onkeydown={(event) => open && event.key === "Escape" && onclose(suppress)} />
@@ -26,7 +33,7 @@
 <!-- Mounted, hidden, from the start rather than when Download is pressed:
      the download that press starts on iOS cancels any picture still loading,
      so the guide's screens have to be in by then. -->
-<div class="scrim" hidden={!open}>
+<div class="scrim" hidden={!open} bind:this={scrim}>
   <button class="dismiss" onclick={() => onclose(suppress)} aria-label="Close"></button>
 
   <div
@@ -47,29 +54,30 @@
     {/if}
 
     <div hidden={source !== "download"}>
-      <SaveGuide sections={isIosSafari ? ["safari", "watch"] : ["watch"]} plain />
+      <SaveGuide sections={isIosSafari ? ["safari", "watch"] : ["watch"]} plain compact />
     </div>
 
-    {#if source === "download"}
-      {#if isIos}
-        <p class="note">
-          <Info size={15} strokeWidth={2.2} />
-          <span>{t("install.files")}</span>
-        </p>
-      {:else}
-        <!-- Only an iPhone puts a workout on the Watch, so a computer or an
-             Android phone has to pass it on first. -->
-        <p class="note">
-          <Smartphone size={15} strokeWidth={2.2} />
-          <span>{t("install.toPhone")}</span>
-        </p>
+    <div class="notes">
+      {#if source === "download"}
+        {#if isIos}
+          <p>
+            <Info size={15} strokeWidth={2.2} />
+            <span>{t("install.files")}</span>
+          </p>
+        {:else}
+          <!-- Only an iPhone puts a workout on the Watch, so a computer or an
+               Android phone has to pass it on first. -->
+          <p>
+            <Smartphone size={15} strokeWidth={2.2} />
+            <span>{t("install.toPhone")}</span>
+          </p>
+        {/if}
       {/if}
-    {/if}
-
-    <p class="note">
-      <Info size={15} strokeWidth={2.2} />
-      <span>{t("install.reopen")}</span>
-    </p>
+      <p>
+        <Info size={15} strokeWidth={2.2} />
+        <span>{t("install.reopen")}</span>
+      </p>
+    </div>
 
     <label class="suppress">
       <input type="checkbox" bind:checked={suppress} />
@@ -115,9 +123,9 @@
     background: var(--bg-surface);
     border: 1px solid var(--hairline);
     border-radius: 14px;
-    padding: 24px;
+    padding: 20px;
     display: grid;
-    gap: 16px;
+    gap: 14px;
     box-shadow: var(--shadow-pop);
     animation: rise 220ms cubic-bezier(0.32, 0.72, 0, 1);
   }
@@ -166,25 +174,25 @@
     font-weight: 500;
   }
 
-  .note {
+  .notes {
+    display: grid;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-control);
+  }
+
+  .notes p {
     display: flex;
     align-items: flex-start;
     gap: 10px;
     margin: 0;
-    padding: 10px 12px;
-    border: 1px solid var(--hairline);
-    border-radius: var(--radius-control);
     color: var(--text-secondary);
     font-size: 13px;
     line-height: 1.45;
   }
 
-  /* The two notes read as one block. */
-  .note + .note {
-    margin-top: -8px;
-  }
-
-  .note :global(svg) {
+  .notes :global(svg) {
     flex: none;
     margin-top: 1px;
     color: var(--text-tertiary);
