@@ -247,7 +247,7 @@ const en = {
   "watch.heading": "Then, on your Watch",
   "watch.step1": "Open Workout, turn the Crown to the sport and tap the top-right button.",
   "watch.step2": "Tap Custom.",
-  "watch.step3": "Your workout is in the list. Tap it.",
+  "watch.step3": "Your workout is in the list. Tap it to start.",
   "watch.alt1": "The Workout app showing Pool Swim, with the goals button at the top right",
   "watch.alt2": "The Goals and Targets screen, with Goals and Custom",
   "watch.alt3": "The Custom list with saved custom workouts",
@@ -541,7 +541,7 @@ const es: Record<MessageKey, string> = {
   "watch.step1":
     "Abre Entreno, gira la corona hasta el deporte y pulsa el botón de arriba a la derecha.",
   "watch.step2": "Pulsa Personalizado.",
-  "watch.step3": "Tu entrenamiento está en la lista. Púlsalo.",
+  "watch.step3": "Tu entrenamiento está en la lista. Púlsalo para empezar.",
   "watch.alt1":
     "La app Entreno con Natación en piscina y el botón de objetivos arriba a la derecha",
   "watch.alt2": "La pantalla de objetivos, con Objetivos y Personalizado",
