@@ -4,6 +4,7 @@
   import custom from "../assets/watch/3-custom.webp";
   import { t } from "../i18n/locale.svelte.js";
   import type { MessageKey } from "../i18n/messages.js";
+  import { reduced } from "./motion.js";
 
   // Real screens from the Watch, each with the spot to tap marked on it, as a
   // share of the screenshot (they are 396 × 484). The screens are in English
@@ -22,9 +23,6 @@
 
   /** How long each screen stays up while it plays by itself. */
   const DWELL = 3000;
-
-  const reduced =
-    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   let step = $state(0);
   // Bumped on every change so the tap animation restarts even on the same step.

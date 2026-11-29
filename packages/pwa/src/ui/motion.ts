@@ -1,7 +1,8 @@
 import { cubicOut } from "svelte/easing";
 import type { AnimationConfig } from "svelte/animate";
 
-const reduced =
+/** Whether the system asked for less motion, read once at load. */
+export const reduced =
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** A transition length, or none for people who asked the system for less motion. */
