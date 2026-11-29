@@ -10,10 +10,9 @@
   import { locale, t } from "./i18n/locale.svelte.js";
   import ActivityPicker from "./ui/ActivityPicker.svelte";
   import Composer from "./ui/Composer.svelte";
-  import DownloadGuide from "./ui/DownloadGuide.svelte";
-  import WatchGuide, { preloadWatchScreens } from "./ui/WatchGuide.svelte";
+  import SaveGuide from "./ui/SaveGuide.svelte";
   import { watchModality } from "./ui/modality.js";
-  import { isIos } from "./ui/platform.js";
+  import { isIosSafari } from "./ui/platform.js";
   import Welcome from "./ui/Welcome.svelte";
 
   const flow = new AppFlow();
@@ -49,12 +48,6 @@
   $effect(() => flow.watchSystem());
 
   $effect(() => watchModality());
-
-  // The Watch guide shows up on the same tap that starts the download, which
-  // on iOS cancels any picture still loading, so fetch its screens first.
-  $effect(() => {
-    if (inbound !== undefined && isIos) preloadWatchScreens();
-  });
 
   const resumedSnapshot = JSON.stringify(session.snapshot);
 
@@ -130,10 +123,14 @@
             <button onclick={keepInbound}>{t("handoff.save")}</button>
           {:else}
             <p class="done">{t("handoff.saved")}</p>
-            {#if isIos}
-              <DownloadGuide />
-              <WatchGuide />
-            {/if}
+          {/if}
+          <!-- Mounted, hidden, before Save is tapped: the download that tap
+               starts on iOS cancels any picture still loading, so the guide's
+               screens have to be in by then. -->
+          <div class="guide" hidden={handoff === "idle"}>
+            <SaveGuide sections={isIosSafari ? ["safari", "watch"] : ["watch"]} />
+          </div>
+          {#if handoff !== "idle"}
             <button onclick={keepInbound}>{t("handoff.again")}</button>
           {/if}
           <button class="ghost" onclick={leaveInbound}>{t("handoff.mine")}</button>
