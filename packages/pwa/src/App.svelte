@@ -180,10 +180,12 @@
   }
 
   /* Scrolls once saved: the Safari and Watch guides together are taller than a
-     phone, and "safe" keeps the top reachable instead of centring it away. */
+     phone, and "safe" keeps the top reachable instead of centring it away.
+     Safari before 17.6 drops the "safe" line, so plain centring comes first. */
   .handoff {
     height: 100%;
     display: grid;
+    place-items: center;
     place-items: safe center;
     padding: 32px;
     overflow-y: auto;
