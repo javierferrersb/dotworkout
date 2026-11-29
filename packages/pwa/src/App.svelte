@@ -11,6 +11,7 @@
   import ActivityPicker from "./ui/ActivityPicker.svelte";
   import Composer from "./ui/Composer.svelte";
   import DownloadGuide from "./ui/DownloadGuide.svelte";
+  import WatchGuide, { preloadWatchScreens } from "./ui/WatchGuide.svelte";
   import { watchModality } from "./ui/modality.js";
   import { isIos } from "./ui/platform.js";
   import Welcome from "./ui/Welcome.svelte";
@@ -48,6 +49,12 @@
   $effect(() => flow.watchSystem());
 
   $effect(() => watchModality());
+
+  // The Watch guide shows up on the same tap that starts the download, which
+  // on iOS cancels any picture still loading, so fetch its screens first.
+  $effect(() => {
+    if (inbound !== undefined && isIos) preloadWatchScreens();
+  });
 
   const resumedSnapshot = JSON.stringify(session.snapshot);
 
@@ -125,6 +132,7 @@
             <p class="done">{t("handoff.saved")}</p>
             {#if isIos}
               <DownloadGuide />
+              <WatchGuide />
             {/if}
             <button onclick={keepInbound}>{t("handoff.again")}</button>
           {/if}
@@ -177,11 +185,16 @@
     background: var(--bg-canvas);
   }
 
+  /* Scrolls once saved: the Safari and Watch guides together are taller than a
+     phone, and "safe" keeps the top reachable instead of centring it away.
+     Safari before 17.6 drops the "safe" line, so plain centring comes first. */
   .handoff {
     height: 100%;
     display: grid;
     place-items: center;
+    place-items: safe center;
     padding: 32px;
+    overflow-y: auto;
   }
 
   .sheet {
