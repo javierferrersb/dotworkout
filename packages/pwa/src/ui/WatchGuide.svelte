@@ -28,6 +28,7 @@
   // Bumped on every change so the tap animation restarts even on the same step.
   let beat = $state(0);
   let visible = $state(false);
+  let seen = false;
   // Someone picked a step themselves: stop playing and let them read it.
   let held = $state(reduced);
   let root: HTMLElement;
@@ -49,8 +50,11 @@
       ([entry]) => {
         const now = entry !== undefined && entry.intersectionRatio >= 0.5;
         // Start from the first screen the first time it comes into view, so
-        // nobody lands halfway through.
-        if (now && !visible && !held) show(0);
+        // nobody lands halfway through. Later it picks up where it was.
+        if (now && !seen) {
+          seen = true;
+          if (!held) show(0);
+        }
         visible = now;
       },
       { threshold: [0, 0.5] },
