@@ -126,8 +126,8 @@
             <p class="done">{t("handoff.saved")}</p>
             {#if isIos}
               <DownloadGuide />
+              <WatchGuide />
             {/if}
-            <WatchGuide />
             <button onclick={keepInbound}>{t("handoff.again")}</button>
           {/if}
           <button class="ghost" onclick={leaveInbound}>{t("handoff.mine")}</button>
