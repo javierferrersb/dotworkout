@@ -13,7 +13,7 @@
   import SendPanel from "../SendPanel.svelte";
   import { menuKeydown } from "../menuKeys.js";
   import { ms } from "../motion.js";
-  import { isIphone } from "../platform.js";
+  import { isIos, isIphone } from "../platform.js";
   import { toasts } from "../toast.svelte.js";
 
   const HELP_KEY = "dotworkout.installHelpSeen";
@@ -28,6 +28,10 @@
   let shareItems = $state<HTMLButtonElement[]>([]);
   let sending = $state(false);
   let helping = $state<ShareRoute | undefined>(undefined);
+  // The help is mounted ahead of time only on iOS, where the download cancels
+  // picture loads that start with it, and not at all once it's turned off, so
+  // nobody else loads its screenshots on every visit.
+  let helpMounted = $state(isIos && !helpTurnedOff());
   let root = $state<HTMLDivElement | undefined>(undefined);
 
   let empty = $derived(session.steps.length === 0);
@@ -50,12 +54,17 @@
     return true;
   }
 
-  function offerHelp(route: ShareRoute) {
+  function helpTurnedOff(): boolean {
     try {
-      if (localStorage.getItem(HELP_KEY) === "1") return;
+      return localStorage.getItem(HELP_KEY) === "1";
     } catch {
-      return;
+      return true;
     }
+  }
+
+  function offerHelp(route: ShareRoute) {
+    if (helpTurnedOff()) return;
+    helpMounted = true;
     helping = route;
   }
 
@@ -161,8 +170,8 @@
 {#if sending}
   <SendPanel draft={session.workout} onclose={() => (sending = false)} />
 {/if}
-{#if helping}
-  <InstallHelp source={helping} onclose={closeHelp} />
+{#if helpMounted}
+  <InstallHelp open={helping !== undefined} source={helping ?? "download"} onclose={closeHelp} />
 {/if}
 
 <style>

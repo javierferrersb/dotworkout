@@ -220,10 +220,9 @@ const en = {
   "send.done": "Done",
 
   "install.heading": "Getting it onto your Watch",
-  "install.download.step1": "Open Safari’s downloads and tap the file.",
-  "install.download.step2": "It opens in the Fitness app from there.",
-  "install.download.step3":
-    "If it does not, save it to Files, open it from there, then tap Share and choose Fitness.",
+  "install.files":
+    "If Fitness doesn’t open it, save it to Files, open it from there, then tap Share and choose Fitness.",
+  "install.toPhone": "Send it to your iPhone first: Share, then Scan to phone.",
   "install.chat.step1": "Open the link from the chat on your phone.",
   "install.chat.step2": "Tap Save the workout and follow the steps it shows.",
   "install.reopen":
@@ -237,14 +236,19 @@ const en = {
   "welcome.desktopHint":
     "On a computer it is quicker still — the whole workout is keyboard-driven.",
 
-  "guide.heading": "Finding it in Safari",
-  "guide.step1": "Tap the download arrow in the address bar.",
-  "guide.step1.note": "At the bottom, or the top if you moved the bar there.",
-  "guide.step2": "If a menu opens, choose Downloads.",
-  "guide.step3": "Tap the workout in the list.",
-  "guide.step4": "The Fitness app takes it from there.",
+  "guide.tab.safari": "In Safari",
+  "guide.tab.watch": "On your Watch",
+  "guide.step1": "Tap Download.",
+  "guide.step2": "Tap the download arrow in the address bar.",
+  "guide.step3": "Tap Downloads.",
+  "guide.step4": "Tap the workout.",
+  "guide.step5": "Fitness opens it. Tap Add to Apple Watch.",
+  "guide.alt1": "Safari asking whether to download the workout, with a Download button",
+  "guide.alt2": "Safari's address bar with the download arrow at its left",
+  "guide.alt3": "Safari's page menu with Downloads",
+  "guide.alt4": "Safari's Downloads list with the workout",
+  "guide.alt5": "Fitness showing the workout's steps, with Add to Apple Watch at the bottom",
 
-  "watch.heading": "Then, on your Watch",
   "watch.step1": "Open Workout, turn the Crown to the sport and tap the top-right button.",
   "watch.step2": "Tap Custom.",
   "watch.step3": "Your workout is in the list. Tap it to start.",
@@ -515,10 +519,9 @@ const es: Record<MessageKey, string> = {
   "send.done": "Listo",
 
   "install.heading": "Cómo llevarlo al reloj",
-  "install.download.step1": "Abre las descargas de Safari y pulsa el archivo.",
-  "install.download.step2": "Desde ahí se abre en la app Fitness.",
-  "install.download.step3":
-    "Si no, guárdalo en Archivos, ábrelo desde ahí y pulsa Compartir y elige Fitness.",
+  "install.files":
+    "Si Fitness no lo abre, guárdalo en Archivos, ábrelo desde ahí, pulsa Compartir y elige Fitness.",
+  "install.toPhone": "Primero envíalo al iPhone: Compartir y luego Escanear en el móvil.",
   "install.chat.step1": "Abre el enlace desde el chat en el móvil.",
   "install.chat.step2": "Pulsa «Guardar el entrenamiento» y sigue los pasos que aparecen.",
   "install.reopen": "Si no aparece, cierra la app Entreno del reloj y vuelve a abrirla.",
@@ -530,14 +533,19 @@ const es: Record<MessageKey, string> = {
   "welcome.fix1.title.touch": "Todos los pasos en una pantalla",
   "welcome.desktopHint": "En el ordenador es aún más rápido: se hace entero con el teclado.",
 
-  "guide.heading": "Cómo encontrarlo en Safari",
-  "guide.step1": "Pulsa la flecha de descargas en la barra de direcciones.",
-  "guide.step1.note": "Abajo, o arriba si has movido la barra.",
-  "guide.step2": "Si se abre un menú, elige Descargas.",
-  "guide.step3": "Pulsa el entrenamiento en la lista.",
-  "guide.step4": "La app Fitness se encarga del resto.",
+  "guide.tab.safari": "En Safari",
+  "guide.tab.watch": "En el reloj",
+  "guide.step1": "Pulsa Descargar.",
+  "guide.step2": "Pulsa la flecha de descarga en la barra de direcciones.",
+  "guide.step3": "Pulsa Descargas.",
+  "guide.step4": "Pulsa el entrenamiento.",
+  "guide.step5": "Se abre en Fitness. Pulsa Añadir al Apple Watch.",
+  "guide.alt1": "Safari pregunta si quieres descargar el entrenamiento, con el botón Descargar",
+  "guide.alt2": "La barra de direcciones de Safari con la flecha de descarga a la izquierda",
+  "guide.alt3": "El menú de la página de Safari con Descargas",
+  "guide.alt4": "La lista de descargas de Safari con el entrenamiento",
+  "guide.alt5": "Fitness con los pasos del entrenamiento y Añadir al Apple Watch abajo",
 
-  "watch.heading": "Luego, en el reloj",
   "watch.step1":
     "Abre Entreno, gira la corona hasta el deporte y pulsa el botón de arriba a la derecha.",
   "watch.step2": "Pulsa Personalizado.",
