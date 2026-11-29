@@ -221,12 +221,13 @@
       const outer = w * 0.32;
       return { w, h, pad, rim, outer, round: outer - pad - rim, x: (stageW - w) / 2, y: 12, s: 1 };
     }
-    // iPhone 17 Pro proportions: a thin metal edge and black border, and
-    // display corners about 13.5% of its width.
+    // The Simulator's own iPhone 17 Pro frame, against the display's width:
+    // a titanium band of 1.6% and a black border of 2.8% on every side, and
+    // display corners of about 13.5%.
     const w = Math.max(stageW - 2 * MARGIN, 1);
-    const pad = w * 0.012;
-    const rim = w * 0.022;
-    const inner = w - 2 * (pad + rim);
+    const inner = w / (1 + 2 * (0.016 + 0.028));
+    const pad = inner * 0.016;
+    const rim = inner * 0.028;
     const h = inner * (2622 / 1206) + 2 * (pad + rim);
     const round = inner * 0.135;
     const outer = round + rim + pad;
@@ -641,15 +642,22 @@
     top: 0;
     left: 0;
     transform-origin: 0 0;
-    background: linear-gradient(150deg, #3a3a3e, #17171a 55%, #0b0b0c);
-    box-shadow:
-      inset 0 0 0 1px rgba(255, 255, 255, 0.08),
-      0 6px 18px rgba(0, 0, 0, 0.28);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     transition:
       translate var(--move),
       scale var(--move);
+  }
+
+  /* The Simulator's titanium band: dark grey, a bright highlight along its
+     outer edge, and a hairline black outline. */
+  .device.phone {
+    background: linear-gradient(160deg, #56565b, #3e3e42 45%, #4a4a4f);
+    box-shadow:
+      0 0 0 1px #000,
+      inset 0 0 0 1.5px #d4d4d8,
+      inset 0 0 0 2.5px #7a7a7f,
+      0 6px 18px rgba(0, 0, 0, 0.28);
   }
 
   /* Between the iPhone and the Watch the shape changes at once. */
