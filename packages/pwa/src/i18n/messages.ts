@@ -244,6 +244,15 @@ const en = {
   "guide.step3": "Tap the workout in the list.",
   "guide.step4": "The Workout app takes it from there.",
 
+  "watch.heading": "Then, on your Watch",
+  "watch.step1": "Open Workout, turn the Crown to the sport and tap the top-right button.",
+  "watch.step2": "Tap Custom.",
+  "watch.step3": "Your workout is in the list. Tap it.",
+  "watch.alt1": "The Workout app showing Pool Swim, with the goals button at the top right",
+  "watch.alt2": "The Goals and Targets screen, with Goals and Custom",
+  "watch.alt3": "The Custom list with saved custom workouts",
+  "watch.show": "Show step {n}",
+
   "handoff.body": "Someone shared this workout with you. Save it, then open it in the Workout app.",
   "handoff.save": "Save the workout",
   "handoff.again": "Save it again",
@@ -527,6 +536,17 @@ const es: Record<MessageKey, string> = {
   "guide.step2": "Si se abre un menú, elige Descargas.",
   "guide.step3": "Pulsa el entrenamiento en la lista.",
   "guide.step4": "La app Entreno se encarga del resto.",
+
+  "watch.heading": "Luego, en el reloj",
+  "watch.step1":
+    "Abre Entreno, gira la corona hasta el deporte y pulsa el botón de arriba a la derecha.",
+  "watch.step2": "Pulsa Personalizado.",
+  "watch.step3": "Tu entrenamiento está en la lista. Púlsalo.",
+  "watch.alt1":
+    "La app Entreno con Natación en piscina y el botón de objetivos arriba a la derecha",
+  "watch.alt2": "La pantalla de objetivos, con Objetivos y Personalizado",
+  "watch.alt3": "La lista Personalizado con entrenamientos guardados",
+  "watch.show": "Ver el paso {n}",
 
   "handoff.body":
     "Alguien ha compartido este entrenamiento contigo. Guárdalo y ábrelo en la app Entreno.",

@@ -11,6 +11,7 @@
   import ActivityPicker from "./ui/ActivityPicker.svelte";
   import Composer from "./ui/Composer.svelte";
   import DownloadGuide from "./ui/DownloadGuide.svelte";
+  import WatchGuide from "./ui/WatchGuide.svelte";
   import { watchModality } from "./ui/modality.js";
   import { isIos } from "./ui/platform.js";
   import Welcome from "./ui/Welcome.svelte";
@@ -126,6 +127,7 @@
             {#if isIos}
               <DownloadGuide />
             {/if}
+            <WatchGuide />
             <button onclick={keepInbound}>{t("handoff.again")}</button>
           {/if}
           <button class="ghost" onclick={leaveInbound}>{t("handoff.mine")}</button>
@@ -177,11 +179,14 @@
     background: var(--bg-canvas);
   }
 
+  /* Scrolls once saved: the Safari and Watch guides together are taller than a
+     phone, and "safe" keeps the top reachable instead of centring it away. */
   .handoff {
     height: 100%;
     display: grid;
-    place-items: center;
+    place-items: safe center;
     padding: 32px;
+    overflow-y: auto;
   }
 
   .sheet {
