@@ -14,16 +14,16 @@ real device. Let the tools do it.
 ## The one rule: show the link
 
 `create_workout` returns a link, and the same link as markdown:
-`[Download the workout](https://…)`. **The workout is inside the link**: it is
+`[Open the workout](https://…)`. **The workout is inside the link**: it is
 encoded in the part after `#w=`, so nothing is stored anywhere and the link is
 the only copy. Opening it on the iPhone shows the workout with a **Save the workout**
 button, and from there it goes to the Watch.
 
 So every reply after `create_workout` must contain that markdown link, exactly
-as returned, on its own line. It shows as a short "Download the workout" link
-while the full URL stays inside it. Do not shorten the URL, retype it, put
-"[link]" in its place, or leave it out because it is long. Do not try to rebuild the file from it either: one
-dropped character and the Watch refuses the workout.
+as returned, on its own line. It shows as a short "Open the workout" link while
+the full URL stays inside it. Do not shorten the URL, retype it, put "[link]" in
+its place, or leave it out because it is long. Do not try to rebuild the file
+from it either: one dropped character and the Watch refuses the workout.
 
 A good reply:
 
@@ -32,7 +32,7 @@ A good reply:
 >
 > Open this on your iPhone and tap Save the workout:
 >
-> [Download the workout](https://workout.javierferrersb.dev/#w=…)
+> [Open the workout](https://workout.javierferrersb.dev/#w=…)
 >
 > It opens in the Workout app from there. If it doesn't, save it to Files, open
 > it, tap Share and choose Workout.
@@ -60,7 +60,8 @@ markdown link.
    what you picked.
 3. **Validate** with `validate_workout`. It names the step that is wrong. Fix and
    re-validate rather than guessing.
-4. **Create** with `create_workout` and give the user the link.
+4. **Create** with `create_workout` and give the user the markdown link it
+   returns.
 5. To read a workout back (a link someone shared, or a file), use
    `inspect_workout`.
 

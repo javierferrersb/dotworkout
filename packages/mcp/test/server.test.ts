@@ -293,9 +293,21 @@ describe("the local server", () => {
   it("hands over the link as a markdown link to paste", async () => {
     const created = await modern("tools/call", { name: "create_workout", arguments: NORWEGIAN });
     const link: string = created["structuredContent"]["link"];
-    const markdown = `[Download the workout](${link})`;
+    const markdown = `[Open the workout](${link})`;
     assert.equal(created["structuredContent"]["markdown"], markdown);
     assert.ok(created["content"][0]["text"].includes(`\n\n${markdown}`));
+  });
+
+  it("keeps the markdown link whole when the name has parentheses", async () => {
+    const created = await modern("tools/call", {
+      name: "create_workout",
+      arguments: { ...NORWEGIAN, name: "Hills :) (easy" },
+    });
+    const markdown: string = created["structuredContent"]["markdown"];
+    const target = /^\[Open the workout\]\(([^()\s]+)\)$/.exec(markdown)?.[1];
+    assert.ok(target !== undefined, `not one whole markdown link: ${markdown}`);
+    const inbound = readWorkoutLink(target.slice(target.indexOf("#")));
+    assert.equal(inbound?.title, "Hills :) (easy");
   });
 
   it("says when a file carries fields this schema does not model", async () => {

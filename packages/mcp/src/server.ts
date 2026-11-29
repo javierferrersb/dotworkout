@@ -42,6 +42,9 @@ const STATIC: CacheHint = { ttlMs: 60 * 60 * 1000, cacheScope: "public" };
 
 const READ_ONLY = { readOnlyHint: true, idempotentHint: true, openWorldHint: false } as const;
 
+/** What the link shows as in a chat: opening it leads to a “Save the workout” button. */
+const LINK_TEXT = "Open the workout";
+
 /**
  * What the model must do with the link, said where it reads it. Models like to
  * tidy a long URL into "here's your workout" with no link at all, or shorten
@@ -49,18 +52,21 @@ const READ_ONLY = { readOnlyHint: true, idempotentHint: true, openWorldHint: fal
  * URL is several lines of noise in a chat, so the result hands over a markdown
  * link ready to paste: copying it whole is easier than retyping the URL.
  */
-const LINK_TEXT = "Download the workout";
+const LINK_RULE = `Give the user the markdown link below exactly as it is, on its own line, so it shows as a short “${LINK_TEXT}” link. Never shorten, retype or leave out the URL inside it: the workout is in the link. Opening it on their iPhone shows the workout with a “Save the workout” button; once saved, the Workout app takes it from there.`;
 
-const LINK_RULE =
-  "Give the user the markdown link below exactly as it is, on its own line, so it shows as a short “Download the workout” link. Never shorten, retype or leave out the URL inside it: the workout is in the link. Opening it on their iPhone shows the workout with a “Save the workout” button; once saved, the Workout app takes it from there.";
-
-const markdownLink = (link: string) => `[${LINK_TEXT}](${link})`;
+/**
+ * The workout name rides in the link's `n=`, and encodeURIComponent leaves
+ * parentheses alone: an unbalanced `)` would end the markdown link early.
+ * Percent-encoding them keeps the URL the same to a browser.
+ */
+const markdownLink = (link: string) =>
+  `[${LINK_TEXT}](${link.replace(/\(/g, "%28").replace(/\)/g, "%29")})`;
 
 export const INSTRUCTIONS = `dotworkout builds custom workouts for the Apple Watch Workout app (.workout files): intervals, warm ups, cool downs, repeats, swim send-offs, and heart rate, pace, power or cadence targets.
 
 Work in this order: list_activities or describe_activity to see what the sport supports, validate_workout to check the plan, then create_workout. Never guess support: a power target on a swim, or a distance goal on an indoor bike, makes a file the Watch rejects.
 
-create_workout returns a link that carries the whole workout, as a ready-made markdown link: [Download the workout](https://…). Always give the user that markdown link exactly as returned, on its own line, with the full link inside it: opening it on their iPhone is how the workout reaches the Watch. Never shorten the URL, retype it, or try to turn it into a file yourself.
+create_workout returns a link that carries the whole workout, as a ready-made markdown link: [${LINK_TEXT}](https://…). Always give the user that markdown link exactly as returned, on its own line, with the full link inside it: opening it on their iPhone is how the workout reaches the Watch. Never shorten the URL, retype it, or try to turn it into a file yourself.
 
 For worked examples (Norwegian 4×4, swim pyramids, tempo runs, FTP intervals, HIIT…) and the units each field takes, read the skill at ${SKILL_URI} or get the plan_workout prompt.`;
 
@@ -72,7 +78,7 @@ const createOutput = z.object({
   link: z.string().describe("the workout itself, as a link; never shorten it"),
   markdown: z
     .string()
-    .describe("the link as markdown, [Download the workout](link): give this to the user as it is"),
+    .describe(`the link as markdown, [${LINK_TEXT}](link): give this to the user as it is`),
   fileName: z.string(),
   sizeBytes: z.number(),
   steps: z.number(),
