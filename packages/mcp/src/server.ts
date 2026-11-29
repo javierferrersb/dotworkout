@@ -54,7 +54,7 @@ const LINK_TEXT = "Open the workout";
  * server can't tell what language the chat is in, so the model may put the two
  * or three words of link text into the user's language; only the URL is fixed.
  */
-const LINK_RULE = `Give the user the markdown link below on its own line, so it shows as a short “${LINK_TEXT}” link. Write the link text in the language you are speaking with the user (in Spanish, “Abrir el entrenamiento”), but copy the URL in the parentheses exactly as it is: never shorten, retype or leave it out, because the workout is in the link. Opening it on their iPhone shows the workout with a “Save the workout” button; once saved, the Workout app takes it from there.`;
+const LINK_RULE = `Give the user the markdown link below on its own line, so it shows as a short “${LINK_TEXT}” link. Write the link text in the language you are speaking with the user (in Spanish, “Abrir el entrenamiento”), but copy the URL in the parentheses exactly as it is: never shorten, retype or leave it out, because the workout is in the link. Opening it on their iPhone shows the workout with a “Save the workout” button; once saved, the Fitness app on the iPhone sends it to the Workout app on the Watch.`;
 
 /**
  * The workout name rides in the link's `n=`, and encodeURIComponent leaves
@@ -227,8 +227,8 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
       title: "Create a workout",
       description:
         local === undefined
-          ? "Build a workout and return a link that opens it on the user's iPhone, ready to save into the Workout app. Always give the user the markdown link it returns, with the full URL inside. Check list_activities first for what the activity supports."
-          : "Build a workout and return a link (and a QR code) that opens it on the user's iPhone, ready to save into the Workout app; give outputPath to also write the .workout file. Always give the user the markdown link it returns, with the full URL inside. Check list_activities first for what the activity supports.",
+          ? "Build a workout and return a link that opens it on the user's iPhone, ready to save into the Fitness app, which sends it to the Watch. Always give the user the markdown link it returns, with the full URL inside. Check list_activities first for what the activity supports."
+          : "Build a workout and return a link (and a QR code) that opens it on the user's iPhone, ready to save into the Fitness app, which sends it to the Watch; give outputPath to also write the .workout file. Always give the user the markdown link it returns, with the full URL inside. Check list_activities first for what the activity supports.",
       inputSchema: createInput,
       outputSchema: createOutput,
       annotations:

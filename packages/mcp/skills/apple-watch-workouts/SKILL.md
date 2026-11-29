@@ -36,8 +36,8 @@ A good reply:
 >
 > [Open the workout](https://workout.javierferrersb.dev/#w=…)
 >
-> It opens in the Workout app from there. If it doesn't, save it to Files, open
-> it, tap Share and choose Workout.
+> It opens in the Fitness app from there and goes on to your Watch. If it
+> doesn't, save it to Files, open it, tap Share and choose Fitness.
 
 (Here the link is cut short with `…` only to keep this page readable. In a real
 reply paste the whole markdown link `create_workout` gave you, however long the
