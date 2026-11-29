@@ -194,7 +194,9 @@ Builds the packages and runs the suite on Node's test runner. Also:
 The Worker at `mcp.javierferrersb.dev` deploys itself from `main` once the tests
 pass. The npm package goes out in three steps:
 
-1. Bump `version` in `packages/mcp/package.json` in a PR, and merge it.
+1. In a PR, run `npm version <x.y.z> --workspace @dotworkout/mcp --no-git-tag-version`
+   and set `VERSION` in `packages/mcp/src/version.ts` to match (a test checks
+   they agree). Merge it.
 2. Tag the merge commit and push the tag:
 
    ```bash
