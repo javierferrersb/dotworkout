@@ -12,7 +12,7 @@
   import Composer from "./ui/Composer.svelte";
   import SaveGuide from "./ui/SaveGuide.svelte";
   import { watchModality } from "./ui/modality.js";
-  import { isIosSafari } from "./ui/platform.js";
+  import { isIos, isIosSafari } from "./ui/platform.js";
   import Welcome from "./ui/Welcome.svelte";
 
   const flow = new AppFlow();
@@ -128,6 +128,10 @@
                starts on iOS cancels any picture still loading, so the guide's
                screens have to be in by then. -->
           <div class="guide" hidden={handoff === "idle"}>
+            {#if !isIos}
+              <!-- Only an iPhone puts a workout on the Watch. -->
+              <p>{t("install.toPhone")}</p>
+            {/if}
             <SaveGuide sections={isIosSafari ? ["safari", "watch"] : ["watch"]} />
           </div>
           {#if handoff !== "idle"}

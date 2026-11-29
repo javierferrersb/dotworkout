@@ -17,10 +17,15 @@
 
   let suppress = $state(false);
 
-  // Each showing restarts the guide from its first step.
+  // Each showing restarts the guide from its first step, with the box
+  // unticked, as a freshly opened sheet would be.
   let showings = $state(0);
   $effect(() => {
-    if (open) untrack(() => (showings += 1));
+    if (!open) return;
+    untrack(() => {
+      showings += 1;
+      suppress = false;
+    });
   });
 
   let sheet = $state<HTMLElement | undefined>(undefined);

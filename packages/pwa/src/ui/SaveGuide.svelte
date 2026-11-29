@@ -164,9 +164,11 @@
   // Bumped once a step has settled, so the tap animation and the countdown
   // start then, and restart even on the same step.
   let beat = $state(0);
-  let settled = $state(false);
+  // With reduced motion nothing plays, so the first step starts settled and
+  // zoomed in, its tap spot showing, rather than waiting for a tap.
+  let settled = $state(reduced);
   // The iPhone shown whole (zoomed out) rather than across the strip.
-  let whole = $state(true);
+  let whole = $state(!reduced);
   // Set for a frame to change the device's shape without animating it, when
   // the demo moves between the iPhone and the Watch.
   let snap = $state(false);
@@ -293,7 +295,9 @@
       whole = false;
       await wait(MOVE);
     } else if (from.index === 1 && to.index === 2) {
+      // Zoomed in already, unless an earlier change was cut off mid-way.
       set();
+      whole = false;
       await wait(MOVE);
     } else {
       whole = true;
@@ -331,12 +335,12 @@
     run += 1;
     held = reduced;
     seen = false;
-    settled = false;
+    settled = reduced;
     moved = false;
     forward = true;
     beat = 0;
     snap = true;
-    whole = true;
+    whole = !reduced;
     step = 0;
     void nextFrame().then(() => (snap = false));
   });
@@ -440,7 +444,9 @@
   {#if compact}
     <!-- Every step's line shares one cell, so the sheet keeps the height of
          the longest and nothing below it jumps. -->
-    <div class="lines" aria-live="polite">
+    <!-- Announced only once someone steps through it themselves: while it
+         plays by itself it would read out a new line every few seconds. -->
+    <div class="lines" aria-live={held ? "polite" : "off"}>
       {#each steps as screen, index (screen.src)}
         <p class="line" class:shown={index === step} aria-hidden={index !== step}>
           <span class="num">{screen.index + 1}</span>
