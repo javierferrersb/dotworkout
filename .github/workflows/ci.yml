@@ -3,6 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+    # A tag like mcp-v0.7.0 publishes @dotworkout/mcp 0.7.0 to npm.
+    tags: ["mcp-v*"]
   pull_request:
 
 jobs:
@@ -63,3 +65,45 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+
+  # Pushing a tag like mcp-v0.7.0 publishes @dotworkout/mcp to npm, once the
+  # tests pass on the tagged commit. npm versions are permanent, so this runs
+  # only on a tag, never on every push: bump the version in a PR, merge it,
+  # then tag the merge commit. See "Releasing" in the README.
+  publish-npm:
+    needs: test
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/mcp-v')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: publish-npm
+      cancel-in-progress: false
+    # Trusted publishing: npm checks this workflow's OIDC token instead of a
+    # stored npm token, and records provenance for the package.
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Trusted publishing needs npm 11.5.1 or later, which Node 24 ships.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: npm
+
+      - name: Only publish commits that are on main
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
+            || { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }
+
+      - name: Check the tag, the version and its dependencies
+        run: node scripts/check-release.mjs "$GITHUB_REF_NAME"
+
+      - run: npm ci
+
+      - name: Publish to npm
+        run: npm publish --workspace @dotworkout/mcp

@@ -189,6 +189,29 @@ Builds the packages and runs the suite on Node's test runner. Also:
   checked in, so a normal build needs neither protoc nor the buf CLI.
 - `npm run check` — regenerate, then build and test.
 
+## Releasing
+
+The Worker at `mcp.javierferrersb.dev` deploys itself from `main` once the tests
+pass. The npm package goes out when you tag a release:
+
+1. Bump `version` in `packages/mcp/package.json` in a PR, and merge it.
+2. Tag the merge commit and push the tag:
+
+   ```bash
+   git switch main && git pull
+   git tag mcp-v0.7.0
+   git push origin mcp-v0.7.0
+   ```
+
+CI runs the tests on the tagged commit, then publishes `@dotworkout/mcp` with
+npm trusted publishing (no npm token is stored). It refuses a tag that is not on
+`main`, one that does not match the package version, a version already on npm,
+and an `@dotworkout/*` dependency pinned to a version npm does not have yet. Run
+`node scripts/check-release.mjs mcp-v0.7.0` to see the same checks locally.
+
+`@dotworkout/codec` and `@dotworkout/domain` are still published by hand, before
+the `mcp` release that needs them.
+
 ## The conformance suite
 
 For each of the 20 files in `testdata/`, three assertions:
