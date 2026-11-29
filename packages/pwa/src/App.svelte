@@ -11,7 +11,7 @@
   import ActivityPicker from "./ui/ActivityPicker.svelte";
   import Composer from "./ui/Composer.svelte";
   import DownloadGuide from "./ui/DownloadGuide.svelte";
-  import WatchGuide from "./ui/WatchGuide.svelte";
+  import WatchGuide, { preloadWatchScreens } from "./ui/WatchGuide.svelte";
   import { watchModality } from "./ui/modality.js";
   import { isIos } from "./ui/platform.js";
   import Welcome from "./ui/Welcome.svelte";
@@ -49,6 +49,12 @@
   $effect(() => flow.watchSystem());
 
   $effect(() => watchModality());
+
+  // The Watch guide shows up on the same tap that starts the download, which
+  // on iOS cancels any picture still loading, so fetch its screens first.
+  $effect(() => {
+    if (inbound !== undefined && isIos) preloadWatchScreens();
+  });
 
   const resumedSnapshot = JSON.stringify(session.snapshot);
 

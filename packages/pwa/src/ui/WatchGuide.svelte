@@ -1,10 +1,8 @@
-<script lang="ts">
+<script module lang="ts">
   import sport from "../assets/watch/1-sport.webp";
   import categories from "../assets/watch/2-categories.webp";
   import custom from "../assets/watch/3-custom.webp";
-  import { t } from "../i18n/locale.svelte.js";
   import type { MessageKey } from "../i18n/messages.js";
-  import { reduced } from "./motion.js";
 
   // Real screens from the Watch, each with the spot to tap marked on it, as a
   // share of the screenshot (they are 396 × 484). The screens are in English
@@ -21,8 +19,44 @@
     { src: custom, alt: "watch.alt3", text: "watch.step3", x: 50, y: 37 },
   ];
 
+  // Held so the browser keeps the loads going and the pictures in its cache.
+  const preloaded: HTMLImageElement[] = [];
+
+  /**
+   * Fetches the screens ahead of time. The guide appears on the same tap that
+   * saves the file, and on iOS starting that download cancels the image loads
+   * that begin with it, which left the watch showing broken pictures. Call it
+   * while the Save button is still on screen.
+   */
+  export function preloadWatchScreens(): void {
+    if (preloaded.length > 0) return;
+    for (const screen of SCREENS) {
+      const image = new Image();
+      image.src = screen.src;
+      preloaded.push(image);
+    }
+  }
+</script>
+
+<script lang="ts">
+  import { t } from "../i18n/locale.svelte.js";
+  import { reduced } from "./motion.js";
+
   /** How long each screen stays up while it plays by itself. */
   const DWELL = 3000;
+
+  // A screen whose load failed anyway gets two more tries, a moment apart.
+  let attempts = $state(SCREENS.map(() => 0));
+
+  function retry(index: number) {
+    if (attempts[index]! >= 2) return;
+    setTimeout(() => (attempts[index]! += 1), 400);
+  }
+
+  function source(index: number): string {
+    const tries = attempts[index]!;
+    return tries === 0 ? SCREENS[index]!.src : `${SCREENS[index]!.src}?try=${tries}`;
+  }
 
   let step = $state(0);
   // Bumped on every change so the tap animation restarts even on the same step.
@@ -96,7 +130,8 @@
       <span class="screen">
         {#each SCREENS as screen, index (screen.src)}
           <img
-            src={screen.src}
+            src={source(index)}
+            onerror={() => retry(index)}
             alt={index === step ? t(screen.alt) : ""}
             aria-hidden={index !== step}
             class:off={index !== step}
