@@ -90,8 +90,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      # `npm stage` arrived after trusted publishing; Node 26 ships npm 12,
-      # which has both.
+      # `npm stage` arrived after trusted publishing. Node 26's npm (11.20.0
+      # when 0.7.0 shipped) has both; the step below checks before staging.
       - uses: actions/setup-node@v4
         with:
           node-version: 26
