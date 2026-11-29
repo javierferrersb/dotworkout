@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import { Info, Smartphone } from "@lucide/svelte";
   import type { ShareRoute } from "../application/share.js";
   import { t } from "../i18n/locale.svelte.js";
@@ -15,6 +16,12 @@
   let { open, source, onclose }: Props = $props();
 
   let suppress = $state(false);
+
+  // Each showing restarts the guide from its first step.
+  let showings = $state(0);
+  $effect(() => {
+    if (open) untrack(() => (showings += 1));
+  });
 
   let sheet = $state<HTMLElement | undefined>(undefined);
   let scrim = $state<HTMLElement | undefined>(undefined);
@@ -54,7 +61,12 @@
     {/if}
 
     <div hidden={source !== "download"}>
-      <SaveGuide sections={isIosSafari ? ["safari", "watch"] : ["watch"]} plain compact />
+      <SaveGuide
+        sections={isIosSafari ? ["safari", "watch"] : ["watch"]}
+        plain
+        compact
+        showing={showings}
+      />
     </div>
 
     <div class="notes">

@@ -108,6 +108,7 @@
     sections,
     plain = false,
     compact = false,
+    showing = 0,
   }: {
     sections: readonly SectionId[];
     /** Without its own card, for a sheet that already is one. */
@@ -117,6 +118,11 @@
      * list, for a sheet that has to fit on a phone screen.
      */
     compact?: boolean;
+    /**
+     * Counts the times the guide has been shown, for one that is hidden and
+     * shown again rather than mounted afresh: each new count starts it over.
+     */
+    showing?: number;
   } = $props();
 
   /** How long each screen stays up while it plays by itself. */
@@ -256,6 +262,27 @@
   function start(id: SectionId): number {
     return steps.findIndex((candidate) => candidate.id === id);
   }
+
+  // Shown again: back to the start, from the whole phone, playing on its
+  // own. The pictures stay as they are, already loaded.
+  let lastShowing: number | undefined;
+  $effect(() => {
+    const now = showing;
+    const first = lastShowing === undefined;
+    lastShowing = now;
+    if (first) return;
+    run += 1;
+    held = reduced;
+    seen = false;
+    settled = false;
+    moved = false;
+    forward = true;
+    beat = 0;
+    snap = true;
+    whole = true;
+    step = 0;
+    void frame().then(() => (snap = false));
+  });
 
   $effect(() => {
     const observer = new IntersectionObserver(
@@ -596,12 +623,19 @@
     transition: none !important;
   }
 
+  /* Like the real Watch: a thin metal edge, a black border round the
+     display, and corners far rounder than a phone's, each following the
+     one outside it. The picture keeps its 396 × 484 shape inside the
+     border. */
   .device.watch {
     --fy: 0.5;
-    --pad: 8px;
+    --pad: 4px;
+    --rim: 6px;
+    --inset: calc(var(--pad) + var(--rim));
     --dh: calc(100cqh - 24px);
-    --dw: calc((var(--dh) - 2 * var(--pad)) * 396 / 484 + 2 * var(--pad));
-    border-radius: 42px;
+    --dw: calc((var(--dh) - 2 * var(--inset)) * 396 / 484 + 2 * var(--inset));
+    --round: calc((var(--dw) - 2 * var(--inset)) * 0.3);
+    border-radius: calc(var(--round) + var(--inset));
   }
 
   /* The iPhone's side button and the Watch's crown and button. */
@@ -626,14 +660,22 @@
     height: 0;
   }
 
+  /* The Digital Crown: a ridged dial that stands out, in the upper half. */
   .watch .button.one {
-    top: 28%;
-    height: 26px;
+    top: 27%;
+    right: -6px;
+    width: 7px;
+    height: 17%;
+    border-radius: 0 3px 3px 0;
+    background: repeating-linear-gradient(180deg, #4a4a50 0 2px, #2a2a2e 2px 3px);
   }
 
+  /* The side button: long, flat and close to the case, below it. */
   .watch .button.two {
-    top: 56%;
-    height: 36px;
+    top: 54%;
+    right: -3px;
+    width: 3px;
+    height: 22%;
   }
 
   /* Clipped with clip-path rather than overflow and border-radius: WebKit
@@ -648,7 +690,14 @@
   }
 
   .watch .screen {
-    clip-path: inset(0 round 34px);
+    clip-path: inset(0 round calc(var(--round) + var(--rim)));
+  }
+
+  .watch img {
+    inset: var(--rim);
+    width: calc(100% - 2 * var(--rim));
+    height: calc(100% - 2 * var(--rim));
+    clip-path: inset(0 round var(--round));
   }
 
   img {
