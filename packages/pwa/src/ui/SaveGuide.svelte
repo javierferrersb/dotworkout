@@ -18,6 +18,13 @@
     /** The spot to tap, as a share of the screenshot. */
     x: number;
     y: number;
+    /**
+     * The height on the screen (a share, 0–1) to bring to the middle of the
+     * strip. The iPhone is shown as wide as the strip allows, its frame and a
+     * margin included, so it is taller than the strip: each Safari step pans
+     * to the part that matters. The Watch fits as it is.
+     */
+    fy?: number;
   }
 
   interface Section {
@@ -35,11 +42,46 @@
       title: "guide.tab.safari",
       device: "phone",
       screens: [
-        { src: prompt, alt: "guide.alt1", text: "guide.step1", x: 80, y: 53 },
-        { src: arrow, alt: "guide.alt2", text: "guide.step2", x: 28.3, y: 93.4 },
-        { src: menu, alt: "guide.alt3", text: "guide.step3", x: 32.6, y: 87.4 },
-        { src: downloads, alt: "guide.alt4", text: "guide.step4", x: 32.6, y: 19 },
-        { src: fitness, alt: "guide.alt5", text: "guide.step5", x: 50, y: 90.5 },
+        {
+          src: prompt,
+          alt: "guide.alt1",
+          text: "guide.step1",
+          x: 80,
+          y: 53,
+          fy: 0.49,
+        },
+        {
+          src: arrow,
+          alt: "guide.alt2",
+          text: "guide.step2",
+          x: 28.3,
+          y: 93.4,
+          fy: 0.93,
+        },
+        {
+          src: menu,
+          alt: "guide.alt3",
+          text: "guide.step3",
+          x: 32.6,
+          y: 87.4,
+          fy: 0.87,
+        },
+        {
+          src: downloads,
+          alt: "guide.alt4",
+          text: "guide.step4",
+          x: 32.6,
+          y: 19,
+          fy: 0.14,
+        },
+        {
+          src: fitness,
+          alt: "guide.alt5",
+          text: "guide.step5",
+          x: 50,
+          y: 90.5,
+          fy: 1,
+        },
       ],
     },
     watch: {
@@ -66,6 +108,8 @@
 
   /** How long each screen stays up while it plays by itself. */
   const DWELL = 3000;
+  /** How much longer the last screen of a part stays, before the other part. */
+  const LINGER = 1500;
 
   // Every screen of every section in one run, so the demo loops through
   // Safari and on into the Watch on the one display.
@@ -92,38 +136,107 @@
     return tries === 0 ? src : `${src}?try=${tries}`;
   }
 
+  /** How long the device takes to zoom or pan. */
+  const MOVE = 900;
+  /** How long it waits zoomed out, so the next screen can be taken in whole. */
+  const PAUSE = 700;
+
   let step = $state(0);
-  // Bumped on every change so the tap animation restarts even on the same step.
+  // Bumped once a step has settled, so the tap animation and the countdown
+  // start then, and restart even on the same step.
   let beat = $state(0);
+  let settled = $state(false);
+  // The iPhone shown whole (zoomed out) rather than across the strip.
+  let whole = $state(true);
+  // Set for a frame to change the device's shape without animating it, when
+  // the demo moves between the iPhone and the Watch.
+  let snap = $state(false);
   let visible = $state(false);
   let seen = false;
-  // Which way the last change went, so a screen slides in from the right when
-  // moving on (the loop back to the start included) and from the left when
-  // going back. Nothing slides until the first change.
+  // Which way the last change went, so a Watch screen slides in from the
+  // right when moving on (the loop back to the start included) and from the
+  // left when going back. Nothing slides until the first change.
   let forward = $state(true);
   let moved = $state(false);
   // Someone picked a step themselves: stop playing and let them read it.
   let held = $state(reduced);
   let root: HTMLElement;
+  // Bumped by every change, so a sequence still running for an older one
+  // stops where it is.
+  let run = 0;
 
   const playing = $derived(visible && !held);
   const current = $derived(steps[step]!);
   const section = $derived(SECTIONS[current.id]);
+  const dwell = $derived(
+    sections.length > 1 && steps[(step + 1) % steps.length]!.id !== current.id
+      ? DWELL + LINGER
+      : DWELL,
+  );
 
-  /** Shows step `index` of the whole run, counted past the end to loop round. */
-  function show(index: number) {
+  const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+  const frame = () =>
+    new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+
+  /**
+   * Shows step `index` of the whole run, counted past the end to loop round.
+   * Between Safari's steps the iPhone zooms out to show the whole screen,
+   * changes, waits, and zooms in on the next part, so it is clear where the
+   * next step is; only steps 2 and 3, both at the bottom, just pan. Between
+   * the iPhone and the Watch the shape changes at once.
+   */
+  async function show(index: number) {
+    const id = ++run;
     const next = (index + steps.length) % steps.length;
-    if (next !== step) {
-      forward = index > step;
-      moved = true;
+    const from = steps[step]!;
+    const to = steps[next]!;
+    const changesDevice = beat === 0 || from.id !== to.id;
+    const set = () => {
+      if (next !== step) {
+        forward = index > step;
+        moved = true;
+      }
+      step = next;
+    };
+    settled = false;
+
+    if (reduced || SECTIONS[to.id].device === "watch") {
+      if (changesDevice) snap = true;
+      set();
+      whole = false;
+      await frame();
+      snap = false;
+    } else if (changesDevice) {
+      snap = true;
+      whole = true;
+      set();
+      await frame();
+      snap = false;
+      await wait(PAUSE);
+      if (id !== run) return;
+      whole = false;
+      await wait(MOVE);
+    } else if (from.index === 1 && to.index === 2) {
+      set();
+      await wait(MOVE);
+    } else {
+      whole = true;
+      await wait(MOVE);
+      if (id !== run) return;
+      set();
+      await wait(PAUSE);
+      if (id !== run) return;
+      whole = false;
+      await wait(MOVE);
     }
-    step = next;
+    if (id !== run) return;
+    settled = true;
     beat += 1;
   }
 
   function choose(index: number) {
     held = true;
-    show(index);
+    void show(index);
   }
 
   /** Where `id`'s first step sits in the whole run. */
@@ -139,7 +252,7 @@
         // nobody lands halfway through. Later it picks up where it was.
         if (now && !seen) {
           seen = true;
-          if (!held) show(0);
+          if (!held) void show(0);
         }
         visible = now;
       },
@@ -150,14 +263,14 @@
   });
 
   $effect(() => {
-    if (!playing) return;
+    if (!playing || !settled) return;
     void beat;
-    const timer = setTimeout(() => show(step + 1), DWELL);
+    const timer = setTimeout(() => void show(step + 1), dwell);
     return () => clearTimeout(timer);
   });
 </script>
 
-<section bind:this={root} style:--dwell="{DWELL}ms">
+<section bind:this={root} style:--dwell="{dwell}ms">
   {#if sections.length > 1}
     <div class="parts">
       {#each sections as id (id)}
@@ -174,41 +287,48 @@
     <h2>{t(section.title)}</h2>
   {/if}
 
-  <!-- One display for every part: it is an iPhone for Safari's steps and
-       turns into the Watch for the Watch's. -->
-  <button
-    class="device {section.device}"
-    aria-label={t("watch.show", {
-      n: (steps[(step + 1) % steps.length]?.index ?? 0) + 1,
-    })}
-    onclick={() => choose(step + 1)}
-  >
-    <span class="button one" aria-hidden="true"></span>
-    <span class="button two" aria-hidden="true"></span>
-    <span class="screen">
-      {#each steps as screen, index (screen.src)}
-        <img
-          src={source(screen.src)}
-          onerror={() => retry(screen.src)}
-          alt={index === step ? t(screen.alt) : ""}
-          aria-hidden={index !== step}
-          class:off={index !== step}
-          class:enter={moved && index === step}
-          class:back={!forward}
-          draggable="false"
-        />
-      {/each}
-      {#key beat}
-        <span
-          class="tap"
-          class:play={playing}
-          style:left="{current.x}%"
-          style:top="{current.y}%"
-          aria-hidden="true"
-        ></span>
-      {/key}
-    </span>
-  </button>
+  <!-- One display for every part: it is an iPhone for Safari's steps,
+       panned to what each step is about, and turns into the Watch
+       for the Watch's. -->
+  <div class="stage">
+    <button
+      class="device {section.device}"
+      class:whole={section.device === "phone" && whole}
+      class:snap
+      style:--fy={current.fy ?? 0.5}
+      aria-label={t("watch.show", {
+        n: (steps[(step + 1) % steps.length]?.index ?? 0) + 1,
+      })}
+      onclick={() => choose(step + 1)}
+    >
+      <span class="button one" aria-hidden="true"></span>
+      <span class="button two" aria-hidden="true"></span>
+      <span class="screen">
+        {#each steps as screen, index (screen.src)}
+          <img
+            src={source(screen.src)}
+            onerror={() => retry(screen.src)}
+            alt={index === step ? t(screen.alt) : ""}
+            aria-hidden={index !== step}
+            class:off={index !== step}
+            class:enter={moved && index === step}
+            class:back={!forward}
+            draggable="false"
+          />
+        {/each}
+        {#key beat}
+          <span
+            class="tap"
+            class:play={playing}
+            class:away={!settled}
+            style:left="{current.x}%"
+            style:top="{current.y}%"
+            aria-hidden="true"
+          ></span>
+        {/key}
+      </span>
+    </button>
+  </div>
 
   <!-- Every part's steps share one cell, so the card keeps the height of the
        longest and nothing below it jumps when the demo moves between parts. -->
@@ -225,7 +345,7 @@
               >
                 <span class="num">{screen.index + 1}</span>
                 <span class="text">{t(screen.text)}</span>
-                {#if index === step && playing}
+                {#if index === step && playing && settled}
                   {#key beat}
                     <span class="bar" aria-hidden="true"></span>
                   {/key}
@@ -285,16 +405,45 @@
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
   }
 
-  /* The device stays dark in both themes, like the real thing. Its size and
-     corners move between an iPhone and a Watch, so one display carries both
-     parts. */
-  .device {
-    --pad: 4px;
+  /* The strip the device is shown in. Container units let the device be
+     sized and placed against it. */
+  .stage {
     position: relative;
-    height: 212px;
-    width: calc((212px - 2 * var(--pad)) * 1206 / 2622 + 2 * var(--pad));
+    container-type: size;
+    width: 100%;
+    height: 240px;
+    border-radius: 14px;
+    background: var(--bg-raised);
+    clip-path: inset(0 round 14px);
+  }
+
+  /* The device stays dark in both themes, like the real thing. Its size,
+     place and corners move between the iPhone and the Watch, so one display
+     carries both parts. The iPhone always shows its whole width, frame and
+     margin included, and pans up and down. */
+  .device {
+    --move: 900ms cubic-bezier(0.4, 0, 0.2, 1);
+    --margin: 14px;
+    --dw: calc(100cqw - 2 * var(--margin));
+    --pad: calc(var(--dw) * 0.03);
+    --dh: calc((var(--dw) - 2 * var(--pad)) * 2622 / 1206 + 2 * var(--pad));
+    --gap-y: calc(100cqh - var(--dh));
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--dw);
+    height: var(--dh);
     padding: var(--pad);
-    border-radius: 22px;
+    border-radius: calc(var(--dw) * 0.15);
+    /* Centred across. Down the strip it brings the step's height to the
+       middle, but never so far that the frame and its margin leave the top
+       or the bottom. */
+    translate: calc((100cqw - var(--dw)) / 2)
+      clamp(
+        min(var(--margin), calc(var(--gap-y) - var(--margin))),
+        calc(50cqh - var(--fy) * var(--dh)),
+        max(var(--margin), calc(var(--gap-y) + var(--margin)))
+      );
     background: linear-gradient(150deg, #3a3a3e, #17171a 55%, #0b0b0c);
     box-shadow:
       inset 0 0 0 1px rgba(255, 255, 255, 0.08),
@@ -302,14 +451,32 @@
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     transition:
-      width 480ms cubic-bezier(0.32, 0.72, 0, 1),
-      border-radius 480ms cubic-bezier(0.32, 0.72, 0, 1),
-      padding 480ms cubic-bezier(0.32, 0.72, 0, 1);
+      width var(--move),
+      height var(--move),
+      translate var(--move),
+      border-radius var(--move),
+      padding var(--move);
+  }
+
+  /* Zoomed out: the whole iPhone, as tall as the strip allows. */
+  .device.whole {
+    --pad: 5px;
+    --dh: calc(100cqh - 2 * var(--margin));
+    --dw: calc((var(--dh) - 2 * var(--pad)) * 1206 / 2622 + 2 * var(--pad));
+    translate: calc((100cqw - var(--dw)) / 2) calc((100cqh - var(--dh)) / 2);
+  }
+
+  /* Between the iPhone and the Watch the shape changes at once. */
+  .device.snap,
+  .device.snap * {
+    transition: none !important;
   }
 
   .device.watch {
+    --fy: 0.5;
     --pad: 8px;
-    width: calc((212px - 2 * var(--pad)) * 396 / 484 + 2 * var(--pad));
+    --dh: calc(100cqh - 24px);
+    --dw: calc((var(--dh) - 2 * var(--pad)) * 396 / 484 + 2 * var(--pad));
     border-radius: 42px;
   }
 
@@ -352,8 +519,8 @@
     display: block;
     height: 100%;
     background: #000;
-    clip-path: inset(0 round 18px);
-    transition: clip-path 480ms cubic-bezier(0.32, 0.72, 0, 1);
+    clip-path: inset(0 round calc(var(--dw) * 0.12));
+    transition: clip-path var(--move);
   }
 
   .watch .screen {
@@ -389,6 +556,24 @@
 
   img.enter.back {
     animation-name: enter-back;
+  }
+
+  /* Safari's screens change while the iPhone is zoomed out, so they fade
+     rather than slide. */
+  .phone img.off,
+  .phone img.off.back {
+    transform: none;
+  }
+
+  .phone img.enter,
+  .phone img.enter.back {
+    animation-name: fade;
+  }
+
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
   }
 
   @keyframes enter {
@@ -432,6 +617,11 @@
 
   .tap.play {
     animation: tap var(--dwell) ease-out both;
+  }
+
+  /* No finger while the device is still moving to the step. */
+  .tap.away {
+    visibility: hidden;
   }
 
   .tap.play::after {
