@@ -3,6 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+    # A tag like mcp-v0.7.0 publishes @dotworkout/mcp 0.7.0 to npm.
+    tags: ["mcp-v*"]
   pull_request:
 
 jobs:
@@ -63,3 +65,52 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+
+  # Pushing a tag like mcp-v0.7.0 stages @dotworkout/mcp on npm, once the
+  # tests pass on the tagged commit. It goes live only after it is approved on
+  # npmjs.com with two-factor, so a stolen GitHub login can't publish alone.
+  # npm versions are permanent, so this runs only on a tag, never on every
+  # push: bump the version in a PR, merge it, then tag the merge commit. See
+  # "Releasing" in the README.
+  publish-npm:
+    needs: test
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/mcp-v')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: publish-npm
+      cancel-in-progress: false
+    # Trusted publishing: npm checks this workflow's OIDC token instead of a
+    # stored npm token, and records provenance for the package. The trusted
+    # publisher on npmjs.com allows staging only, not a direct publish.
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # `npm stage` arrived after trusted publishing; Node 26 ships npm 12,
+      # which has both.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          registry-url: https://registry.npmjs.org
+          cache: npm
+
+      - name: Only publish commits that are on main
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
+            || { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }
+
+      - name: Check the tag, the version and its dependencies
+        run: node scripts/check-release.mjs "$GITHUB_REF_NAME"
+
+      - run: npm ci
+
+      - name: Check this npm can stage
+        run: npm --version && npm stage publish --help > /dev/null
+
+      - name: Stage on npm for approval
+        run: npm stage publish --workspace @dotworkout/mcp
