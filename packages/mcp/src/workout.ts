@@ -274,7 +274,12 @@ export const workoutShape = {
     .enum(["outdoor", "indoor"])
     .optional()
     .describe("indoor changes what a sport offers: a stationary bike has no speed or distance"),
-  name: z.string().optional().describe('shown in the Workout app, e.g. "Norwegian 4×4"'),
+  name: z
+    .string()
+    .optional()
+    .describe(
+      'shown in the Workout app and on the link, e.g. "Norwegian 4×4"; always give one, short enough for the Watch',
+    ),
   warmup: edgeStep.optional(),
   blocks: z.array(block).min(1).max(MAX_BLOCKS),
   cooldown: edgeStep.optional(),

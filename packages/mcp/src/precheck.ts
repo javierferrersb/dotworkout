@@ -1,4 +1,4 @@
-import { capabilitiesFor, findSport } from "@dotworkout/domain";
+import { capabilitiesFor, findSport, type DistanceUnit } from "@dotworkout/domain";
 import { readDistance, readDuration, readPace } from "./units.js";
 import { METRIC_OF, goalName, goalNames, kindsFor, targetNames } from "./vocabulary.js";
 import {
@@ -32,6 +32,32 @@ const LIMITS = {
   cadence: { min: 1, max: 300, unit: "/min" },
   kmh: { min: 0.5, max: 150, unit: "km/h" },
 } as const;
+
+/** Longer than a day for one step is a unit slip, not a session. */
+const DAY = 24 * 3600;
+
+/** World-record 100 m freestyle is about 46 s; a send-off faster than this is a slip. */
+const FASTEST_PER_100M = 45;
+
+const METRES_PER: Record<string, number> = { m: 1, km: 1000, ft: 0.3048, yd: 0.9144, mi: 1609.344 };
+
+function secondsOf(text: string): number | undefined {
+  try {
+    const duration = readDuration(text);
+    return duration.value * (duration.unit === "h" ? 3600 : duration.unit === "min" ? 60 : 1);
+  } catch {
+    return undefined;
+  }
+}
+
+function metresOf(text: string, unit: DistanceUnit): number | undefined {
+  try {
+    const distance = readDistance(text, unit);
+    return distance.value * (METRES_PER[distance.unit] ?? 1);
+  } catch {
+    return undefined;
+  }
+}
 
 /** Above this a repeat count is more likely a slip than a plan. */
 const MANY_REPEATS = 100;
@@ -88,8 +114,13 @@ export function precheck(spec: WorkoutSpec): Precheck {
         );
       }
     }
-    if (time !== undefined)
+    if (time !== undefined) {
       parse(label, label.endsWith(" rest") ? "" : "time", () => readDuration(time));
+      const seconds = secondsOf(time);
+      if (seconds !== undefined && seconds > DAY) {
+        warnings.push(`${label}: "${time}" is over 24 hours; check the unit.`);
+      }
+    }
 
     const sendOff = step.sendOff;
     if (sendOff !== undefined) {
@@ -105,6 +136,18 @@ export function precheck(spec: WorkoutSpec): Precheck {
           `${label}: sendOff needs a distance goal, like { "distance": "100m" } with "sendOff": "2:00", but this step's goal is ${time !== undefined ? "time" : "open"}.`,
         );
         return;
+      }
+      // Faster than a world record is a slip, like ":20" for "2:00".
+      const seconds = secondsOf(sendOff);
+      const metres = metresOf(distance, sport.defaultUnit);
+      if (
+        seconds !== undefined &&
+        metres !== undefined &&
+        seconds / (metres / 100) < FASTEST_PER_100M
+      ) {
+        warnings.push(
+          `${label}: leaving every ${sendOff} for ${distance} is faster than any swimmer; check the send-off.`,
+        );
       }
     }
 

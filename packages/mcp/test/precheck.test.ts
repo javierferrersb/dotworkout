@@ -313,4 +313,26 @@ describe("the matrix, checked against the request", () => {
       "block 1: SWIMMING has no pace target. It offers: heartRateZone, heartRateRange.",
     ]);
   });
+
+  it("warns about a send-off no swimmer could make, and a step over a day", () => {
+    const fast = precheck(
+      spec({ blocks: [{ repeat: 4, work: { distance: "400m" }, sendOff: "0:20" }] }),
+    );
+    deepStrictEqual(fast.errors, []);
+    ok(
+      fast.warnings.some((w) => w.includes("faster than any swimmer")),
+      JSON.stringify(fast.warnings),
+    );
+    const fine = precheck(
+      spec({ blocks: [{ repeat: 4, work: { distance: "100m" }, sendOff: "1:30" }] }),
+    );
+    deepStrictEqual(fine.warnings, []);
+    const long = precheck(
+      spec({ activity: "CYCLING", blocks: [{ repeat: 1, work: { time: "30h" } }] }),
+    );
+    ok(
+      long.warnings.some((w) => w.includes("over 24 hours")),
+      JSON.stringify(long.warnings),
+    );
+  });
 });
