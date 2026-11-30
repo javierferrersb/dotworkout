@@ -7,8 +7,8 @@ import { buildServer, type ServerOptions } from "./server.js";
  *
  * create_workout cannot write a file here: the disk this runs on is not the one
  * next to the caller's phone. It hands back a link instead — the workout
- * travels inside it, so opening it on a phone loads the composer with the
- * workout ready to download, and nothing is uploaded on the way.
+ * travels inside it, so opening it on a phone shows the workout with a Save
+ * button, and nothing is uploaded on the way.
  *
  * One server per request and nothing kept between them. The 2026-07-28
  * protocol has no sessions at all, and 2025-era clients are served the

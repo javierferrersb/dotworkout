@@ -3,11 +3,27 @@ import { z } from "zod";
 import { WorkoutBinarySchema, decode, findUnknownFields } from "@dotworkout/codec";
 import { readWorkoutLink, steps, workoutLink } from "@dotworkout/domain";
 import { attachment, fileNameFor } from "./attach.js";
-import { bullets, describeActivity, describeWorkout, totalOf } from "./describe.js";
+import {
+  bullets,
+  describeActivity,
+  describeSingleGoal,
+  describeWorkout,
+  totalsOf,
+} from "./describe.js";
+import { problems, unchecked } from "./places.js";
 import { precheck } from "./precheck.js";
 import { SKILL_URI, skillCatalog, skillPrompt } from "./skill.js";
 import { VERSION } from "./version.js";
-import { ACTIVITIES, buildWorkout, workoutShape, type WorkoutSpec } from "./workout.js";
+import {
+  ACTIVITIES,
+  TOP_ALIASES,
+  buildWorkout,
+  tidyText,
+  unknownKeys,
+  workoutSchema,
+  workoutShape,
+  type WorkoutSpec,
+} from "./workout.js";
 
 /**
  * One definition of the server, served two ways.
@@ -21,8 +37,11 @@ import { ACTIVITIES, buildWorkout, workoutShape, type WorkoutSpec } from "./work
  * bundle never pulls in `node:fs`.
  */
 export interface LocalAccess {
-  /** Writes the file and returns the absolute path it went to. */
-  write(path: string, bytes: Uint8Array): string;
+  /**
+   * Writes the file and returns the absolute path it went to. Given a folder,
+   * writes `fileName` inside it.
+   */
+  write(path: string, bytes: Uint8Array, fileName: string): string;
   read(path: string): Uint8Array;
   /** Strict structural validation; heavier than the matrix check, so local only. */
   validate(bytes: Uint8Array): { errors: string[]; warnings: string[] };
@@ -41,6 +60,12 @@ export interface ServerOptions {
 const STATIC: CacheHint = { ttlMs: 60 * 60 * 1000, cacheScope: "public" };
 
 const READ_ONLY = { readOnlyHint: true, idempotentHint: true, openWorldHint: false } as const;
+
+/** Past this many characters a link is worth a word of warning to copy it whole. */
+const LONG_LINK = 4000;
+
+/** Past this a link is too long to trust a model to copy, so nothing is built. */
+const MAX_LINK = 16000;
 
 /** What the link shows as in a chat: opening it leads to a “Save the workout” button. */
 const LINK_TEXT = "Open the workout";
@@ -64,7 +89,7 @@ const LINK_RULE = `Give the user the markdown link below on its own line, so it 
 const markdownLink = (link: string) =>
   `[${LINK_TEXT}](${link.replace(/\(/g, "%28").replace(/\)/g, "%29")})`;
 
-export const INSTRUCTIONS = `dotworkout builds custom workouts for the Apple Watch Workout app (.workout files): intervals, warm ups, cool downs, repeats, swim send-offs, and heart rate, pace, power or cadence targets.
+export const INSTRUCTIONS = `dotworkout builds custom workouts for the Apple Watch Workout app (.workout files): warm ups, cool downs, repeats (of one step or several), rests by time, distance or open, swim send-offs, and heart rate, pace, power or cadence targets.
 
 Work in this order: list_activities or describe_activity to see what the sport supports, validate_workout to check the plan, then create_workout. Never guess support: a power target on a swim, or a distance goal on an indoor bike, makes a file the Watch rejects.
 
@@ -85,8 +110,13 @@ const createOutput = z.object({
     ),
   fileName: z.string(),
   sizeBytes: z.number(),
-  steps: z.number(),
+  steps: z.number().describe("distinct steps, counting a repeated set once"),
+  stepsWithRepeats: z.number().describe("steps as performed, every repetition counted"),
   totalDistance: z.string().optional(),
+  totalTime: z
+    .string()
+    .optional()
+    .describe("the steps that have a time, added up with their repeats, as h:mm:ss or m:ss"),
   warnings: z.array(z.string()),
   savedTo: z.string().optional().describe("where the file was written, when it was"),
 });
@@ -124,6 +154,15 @@ function check(spec: WorkoutSpec, local: LocalAccess | undefined) {
     // Building is cheap and catches what the matrix cannot see, like "0:00/km",
     // so validate_workout never passes a plan create_workout would refuse.
     const bytes = buildWorkout(spec).toBytes({ skipValidation: true });
+    // The link carries the file as base64, a third larger. Past this a model
+    // cannot be trusted to copy it into a reply, and the workout is lost.
+    const linkLength = Math.ceil((bytes.length * 4) / 3);
+    if (linkLength > MAX_LINK) {
+      result.errors.push(
+        `This workout is too big for a link a chat can carry (about ${linkLength.toLocaleString("en")} characters; the limit is ${MAX_LINK.toLocaleString("en")}). Split it into two workouts, or use fewer steps and shorter labels.`,
+      );
+      return result;
+    }
     if (local === undefined) return result;
     const strict = local.validate(bytes);
     result.errors.push(...strict.errors);
@@ -134,6 +173,42 @@ function check(spec: WorkoutSpec, local: LocalAccess | undefined) {
     result.errors.push((error as Error).message);
   }
   return result;
+}
+
+type LinkRead =
+  | { kind: "ok"; binary: ReturnType<typeof decode>; title: string }
+  | { kind: "damaged" }
+  | { kind: "none" };
+
+/**
+ * The workout in a link as a person pasted it. Links arrive wrapped across
+ * lines by a mail client, with the # percent-encoded by a share sheet, or
+ * with text around them; the link as given is tried first, then repaired.
+ */
+function readLink(source: string): LinkRead {
+  let repaired = source.replace(/%23w=/gi, "#w=");
+  // Rejoin a fragment a mail client broke across lines, one break at a time.
+  for (let joined = ""; joined !== repaired;) {
+    joined = repaired;
+    repaired = repaired.replace(/(#w=[A-Za-z0-9_-]+)\s+(?=[A-Za-z0-9_-]{8})/, "$1");
+  }
+  let found = false;
+  for (const candidate of repaired === source ? [source] : [source, repaired]) {
+    const at = candidate.indexOf("#");
+    const inbound = readWorkoutLink(at === -1 ? candidate : candidate.slice(at));
+    if (inbound === undefined) continue;
+    found = true;
+    try {
+      return {
+        kind: "ok",
+        binary: decode(inbound.bytes, { allowUnknownFields: true }),
+        title: inbound.title,
+      };
+    } catch {
+      // Damaged as given; the repaired copy may still read.
+    }
+  }
+  return found ? { kind: "damaged" } : { kind: "none" };
 }
 
 export async function buildServer(options: ServerOptions): Promise<McpServer> {
@@ -189,11 +264,22 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
       title: "Validate a workout",
       description:
         "Check a workout against what the activity supports, without building it. Returns every error and warning, each naming the step it is about. Unverified combinations warn rather than fail.",
-      inputSchema: z.object(workoutShape),
+      inputSchema: unchecked(workoutSchema),
       outputSchema: validateOutput,
       annotations: READ_ONLY,
     },
-    async (spec) => {
+    async (raw) => {
+      // Parsed here rather than by the SDK, so a schema problem is one more
+      // line in the same verdict, and valid: false, like any other.
+      const parsed = workoutSchema.safeParse(raw);
+      if (!parsed.success) {
+        const errors = problems(parsed.error.issues);
+        return {
+          ...text(validationText(errors, [])),
+          structuredContent: { valid: false, errors, warnings: [] },
+        };
+      }
+      const spec = parsed.data;
       const { errors, warnings } = check(spec, local);
       return {
         ...text(validationText(errors, warnings)),
@@ -202,24 +288,29 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
     },
   );
 
-  const createInput = z.object({
-    ...workoutShape,
-    ...(local === undefined
-      ? {
-          attachFile: z
-            .boolean()
-            .optional()
-            .describe(
-              "also return the file itself, for clients that render an attachment. Off by default: a client that cannot render one rejects the whole reply rather than ignoring it, and then nothing comes back at all.",
-            ),
-        }
-      : {
-          outputPath: z
-            .string()
-            .optional()
-            .describe("also write the file here, e.g. ~/Desktop/4x4.workout"),
-        }),
-  });
+  const createInput = z.strictObject(
+    {
+      ...workoutShape,
+      ...(local === undefined
+        ? {
+            attachFile: z
+              .boolean()
+              .optional()
+              .describe(
+                "also return the file itself, for clients that render an attachment. Off by default: a client that cannot render one rejects the whole reply rather than ignoring it, and then nothing comes back at all.",
+              ),
+          }
+        : {
+            outputPath: z
+              .string()
+              .optional()
+              .describe(
+                "also write the file here: a folder such as ~/Desktop, or a full path such as ~/Desktop/4x4.workout. Use ~ or an absolute path; a relative one is relative to wherever the client started this server",
+              ),
+          }),
+    },
+    { error: unknownKeys("the workout", TOP_ALIASES) },
+  );
 
   server.registerTool(
     "create_workout",
@@ -229,7 +320,7 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
         local === undefined
           ? "Build a workout and return a link that opens it on the user's iPhone, ready to save into the Fitness app, which sends it to the Watch. Always give the user the markdown link it returns, with the full URL inside. Check list_activities first for what the activity supports."
           : "Build a workout and return a link (and a QR code) that opens it on the user's iPhone, ready to save into the Fitness app, which sends it to the Watch; give outputPath to also write the .workout file. Always give the user the markdown link it returns, with the full URL inside. Check list_activities first for what the activity supports.",
-      inputSchema: createInput,
+      inputSchema: unchecked(createInput),
       outputSchema: createOutput,
       annotations:
         local === undefined
@@ -242,8 +333,10 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
               openWorldHint: false,
             },
     },
-    async (input) => {
-      const { attachFile, outputPath, ...spec } = input as typeof input & {
+    async (raw) => {
+      const parsed = createInput.safeParse(raw);
+      if (!parsed.success) return failure(`Not built:\n${bullets(problems(parsed.error.issues))}`);
+      const { attachFile, outputPath, ...spec } = parsed.data as typeof parsed.data & {
         attachFile?: boolean;
         outputPath?: string;
       };
@@ -258,35 +351,60 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
         return failure(`Not built: ${(error as Error).message}`);
       }
 
+      // A file that could not be written still leaves a good workout: the
+      // link carries it, so say what went wrong and hand the link over anyway.
       let savedTo: string | undefined;
+      let writeError: string | undefined;
       if (outputPath !== undefined && local !== undefined) {
         try {
-          savedTo = local.write(outputPath, bytes);
+          savedTo = local.write(outputPath, bytes, fileNameFor(tidyText(spec.name) ?? "workout"));
         } catch (error) {
-          return failure(`Built, but could not write ${outputPath}: ${(error as Error).message}`);
+          writeError = `Could not write ${outputPath}: ${(error as Error).message}. The link below still has the whole workout.`;
         }
       }
 
       const custom = decode(bytes).customWorkout;
-      const stepCount = custom === undefined ? 0 : steps(custom).length;
-      const total = custom === undefined ? "" : totalOf(custom);
+      const views = custom === undefined ? [] : steps(custom);
+      const stepCount = views.length;
+      // "1 step" for 8 × 50 m reads as if the repeats were lost.
+      const performed = views.reduce((sum, view) => sum + view.repetitions, 0);
+      const totals = custom === undefined ? { distance: "", time: "", line: "" } : totalsOf(custom);
+      const name = tidyText(spec.name);
       const link = workoutLink(bytes, {
         origin: site,
-        ...(spec.name === undefined ? {} : { title: spec.name }),
+        ...(name === undefined ? {} : { title: name }),
       });
-      const fileName = fileNameFor(spec.name ?? "workout");
+      const fileName = fileNameFor(name ?? "workout");
 
+      const counted =
+        `${stepCount} ${stepCount === 1 ? "step" : "steps"}` +
+        (performed === stepCount ? "" : ` (${performed} with the repeats)`);
       const lines = [
-        `Built ${spec.name === undefined ? "the workout" : `"${spec.name}"`}: ${stepCount} ${stepCount === 1 ? "step" : "steps"}` +
-          (total === "" ? "" : `, ${total} total`) +
+        `Built ${name === undefined ? "the workout" : `"${name}"`}: ${counted}` +
+          (totals.line === "" ? "" : `, total ${totals.line}`) +
           ` (${fileName}, ${bytes.length} bytes).`,
       ];
       if (savedTo !== undefined) lines.push(`Wrote ${savedTo}.`);
-      if (warnings.length > 0) lines.push(`Warnings:\n${bullets(warnings)}`);
-      lines.push(LINK_RULE, markdownLink(link));
+      const allWarnings = writeError === undefined ? [...warnings] : [writeError, ...warnings];
+      if (allWarnings.length > 0) lines.push(`Warnings:\n${bullets(allWarnings)}`);
+      lines.push(LINK_RULE);
+      // A long workout makes a long link, and the longer it is the likelier a
+      // model is to drop a character copying it.
+      if (link.length > LONG_LINK) {
+        lines.push(
+          `This link is ${link.length.toLocaleString("en")} characters, longer than most: copy every character of it.`,
+        );
+      }
+      lines.push(markdownLink(link));
 
-      const qr = local?.qr(link);
-      if (qr !== undefined) lines.push(`Or scan this with the iPhone camera:\n\n${qr}`);
+      if (local !== undefined) {
+        const qr = local.qr(link);
+        lines.push(
+          qr === undefined
+            ? "The link is too long for a QR code a phone can read, so open the link on the iPhone instead."
+            : `Or scan this with the iPhone camera:\n\n${qr}`,
+        );
+      }
 
       const structuredContent = {
         link,
@@ -294,8 +412,10 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
         fileName,
         sizeBytes: bytes.length,
         steps: stepCount,
-        ...(total === "" ? {} : { totalDistance: total }),
-        warnings,
+        stepsWithRepeats: performed,
+        ...(totals.distance === "" ? {} : { totalDistance: totals.distance }),
+        ...(totals.time === "" ? {} : { totalTime: totals.time }),
+        warnings: allWarnings,
         ...(savedTo === undefined ? {} : { savedTo }),
       };
 
@@ -306,7 +426,7 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
       // embedded resources does not skip the block — it fails the whole reply
       // against its own schema, and the caller gets an error rather than a
       // workout. Sending it by default trades a working link for that.
-      if (attachFile === true) content.push(attachment(bytes, spec.name ?? "workout", link));
+      if (attachFile === true) content.push(attachment(bytes, name ?? "workout", link));
 
       return { content, structuredContent };
     },
@@ -341,35 +461,47 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
     async (input) => {
       const { link, path } = input as typeof input & { path?: string };
       const source = input.source ?? link ?? path;
-      if (source === undefined) return failure("Give source: a dotworkout link or a file path.");
-      let bytes: Uint8Array;
+      if (source === undefined) {
+        return failure(
+          local === undefined
+            ? "Give source: a dotworkout link, or its #w=… part."
+            : "Give source: a dotworkout link, or the path to a .workout file.",
+        );
+      }
       let title = "Workout";
-      const at = source.indexOf("#");
+      let binary;
       // Only what a link looks like from its start, or its #w= fragment: a
       // file can be called "Run #2.workout".
       const trimmed = source.trim();
-      const isLink = /^https?:/i.test(trimmed) || /^#?w=/.test(trimmed) || source.includes("#w=");
+      const isLink =
+        /^https?:/i.test(trimmed) || /^#?w=/.test(trimmed) || /(#|%23)w=/i.test(source);
 
       if (isLink || local === undefined) {
-        const inbound = readWorkoutLink(at === -1 ? source : source.slice(at));
-        if (inbound === undefined) {
+        const read = readLink(source);
+        if (read.kind === "none") {
           return failure("That is not a dotworkout link: there is no workout in it.");
         }
-        bytes = inbound.bytes;
-        title = inbound.title;
+        if (read.kind === "damaged") {
+          return failure(
+            "The workout in this link is cut off or damaged, so it cannot be read. Copy the whole link again, every character after #w=.",
+          );
+        }
+        binary = read.binary;
+        title = read.title;
       } else {
+        let bytes: Uint8Array;
         try {
           bytes = local.read(source);
         } catch (error) {
           return failure(`Could not read ${source}: ${(error as Error).message}`);
         }
-      }
-
-      let binary;
-      try {
-        binary = decode(bytes, { allowUnknownFields: true });
-      } catch (error) {
-        return failure(`Not a workout this can read: ${(error as Error).message}`);
+        try {
+          binary = decode(bytes, { allowUnknownFields: true });
+        } catch (error) {
+          return failure(
+            `${source} is not a .workout file: it does not decode as one (${(error as Error).message}).`,
+          );
+        }
       }
 
       // A file from a newer watchOS can carry fields this schema has never
@@ -383,7 +515,14 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
             bullets(unknown.map((f) => `${f.path} field ${f.fieldNumber} (${f.wireTypeName})`));
 
       const custom = binary.customWorkout;
-      if (custom === undefined) return text(`Single-goal workout named ${title}.${note}`);
+      if (custom === undefined) {
+        const single = binary.singleGoalWorkout;
+        return text(
+          (single === undefined
+            ? `${title}: a workout with no steps and no goal this can read.`
+            : describeSingleGoal(single, title)) + note,
+        );
+      }
       return text(describeWorkout(custom, title) + note);
     },
   );

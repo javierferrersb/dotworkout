@@ -84,6 +84,62 @@ does not matter.
 
 `"400m"`, never `"400"`: running defaults to kilometres.
 
+### 400s with a jog recovery
+
+> "10 × 400 m at 3:45/km with a 200 m jog between, kept easy in zone 2."
+
+```json
+{
+  "activity": "RUNNING",
+  "name": "400s, 200 jog",
+  "warmup": { "time": "15min" },
+  "blocks": [
+    {
+      "repeat": 10,
+      "work": { "distance": "400m" },
+      "alert": { "kind": "pace", "pace": "3:45/km" },
+      "rest": {
+        "distance": "200m",
+        "label": "jog",
+        "alert": { "kind": "heartRateZone", "zone": 2 }
+      }
+    }
+  ],
+  "cooldown": { "time": "10min" }
+}
+```
+
+A recovery by distance is a step, `{ "distance": "200m" }`. Never write it as
+`"rest": "200m"`: as a time that could mean 200 minutes, so the server refuses
+it. A recovery the runner ends with a tap is `{ "open": true }`.
+
+### Cruise intervals with a float
+
+> "Three times: 1 km at threshold (4:00/km), then 1 km float at 5:00/km, then a
+> minute standing."
+
+```json
+{
+  "activity": "RUNNING",
+  "name": "Threshold + float",
+  "warmup": { "distance": "2km" },
+  "blocks": [
+    {
+      "repeat": 3,
+      "steps": [
+        { "distance": "1km", "label": "threshold", "alert": { "kind": "pace", "pace": "4:00/km" } },
+        { "distance": "1km", "label": "float", "alert": { "kind": "pace", "pace": "5:00/km" } },
+        { "time": "1min", "recovery": true }
+      ]
+    }
+  ],
+  "cooldown": { "distance": "2km" }
+}
+```
+
+`steps` repeats several steps together, each with its own goal, target and
+label. Mark the rests in it with `"recovery": true`.
+
 ### Mile repeats, in miles
 
 > "Four mile repeats at 7:00 pace, two minutes jog between."
@@ -483,6 +539,43 @@ A pace target on a treadmill is fine, but cadence is not:
   "location": "indoor",
   "blocks": [
     { "repeat": 1, "work": { "time": "20min" }, "alert": { "kind": "cadence", "perMinute": 180 } }
+  ]
+}
+```
+
+A pool swim marked indoor: Apple stores pool swims as outdoor, so the server
+builds it as outdoor and warns. Leave `location` out for any swim, and for any
+sport offered in one place only (`list_activities` says where each one is).
+
+```json warning
+{
+  "activity": "SWIMMING",
+  "location": "indoor",
+  "blocks": [{ "repeat": 4, "work": { "distance": "100m" } }]
+}
+```
+
+A send-off on a timed step: a send-off needs a distance to swim.
+
+```json invalid
+{
+  "activity": "SWIMMING",
+  "blocks": [{ "repeat": 4, "work": { "time": "2:00" }, "sendOff": "2:30" }]
+}
+```
+
+A target no Watch takes, such as 0 W or 400 bpm. Ranges may be written either
+way round; the server puts them in order.
+
+```json invalid
+{
+  "activity": "CYCLING",
+  "blocks": [
+    {
+      "repeat": 1,
+      "work": { "time": "5min" },
+      "alert": { "kind": "heartRateRange", "from": 0, "to": 400 }
+    }
   ]
 }
 ```

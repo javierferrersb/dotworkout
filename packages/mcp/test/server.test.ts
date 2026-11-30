@@ -6,6 +6,7 @@ import { createMcpHandler } from "@modelcontextprotocol/server";
 import { createHandler, handle } from "../src/http.js";
 import { buildServer, type LocalAccess } from "../src/server.js";
 import { SKILL_URI } from "../src/skill.js";
+import { precheck } from "../src/precheck.js";
 import { toAlertSpec, workoutSchema } from "../src/workout.js";
 
 const SITE = "https://workout.example.dev";
@@ -146,7 +147,7 @@ describe("2026-07-28 clients", () => {
       },
     });
     assert.equal(result["isError"], true);
-    assert.match(result["content"][0]["text"], /SWIMMING has no POWER target \(block 1\)/);
+    assert.match(result["content"][0]["text"], /block 1: SWIMMING has no power target/);
   });
 
   it("validate with a structured verdict", async () => {
@@ -196,11 +197,12 @@ describe("2026-07-28 clients", () => {
       await inspect(NORWEGIAN),
       [
         "Norwegian 4×4 — RUNNING",
-        "  warmup    10min",
+        "  warmup    10:00",
         "  repeat 4×",
         "    work      4:00 · heart rate zone 4",
         "    recovery  3:00",
-        "  cooldown  5min",
+        "  cooldown  5:00",
+        "total 43:00",
       ].join("\n"),
     );
 
@@ -214,8 +216,166 @@ describe("2026-07-28 clients", () => {
           },
         ],
       }),
-      ["Workout — RUNNING", "  work      5 km · pace 4:40–4:30/km", "total 5 km"].join("\n"),
+      ["Workout — RUNNING", "  work      5 km · pace 4:30–4:40/km", "total 5 km"].join("\n"),
     );
+  });
+
+  it("count the repeats as well as the distinct steps", async () => {
+    const created = await modern("tools/call", { name: "create_workout", arguments: NORWEGIAN });
+    assert.equal(created["structuredContent"]["steps"], 4);
+    assert.equal(created["structuredContent"]["stepsWithRepeats"], 10);
+    assert.match(created["content"][0]["text"], /4 steps \(10 with the repeats\)/);
+  });
+
+  it("read paces back in miles when the workout is in miles", async () => {
+    const created = await modern("tools/call", {
+      name: "create_workout",
+      arguments: {
+        activity: "RUNNING",
+        blocks: [
+          { work: { distance: "1mi" }, repeat: 3, alert: { kind: "pace", pace: "7:15/mi" } },
+        ],
+      },
+    });
+    const result = await modern("tools/call", {
+      name: "inspect_workout",
+      arguments: { source: created["structuredContent"]["link"] },
+    });
+    assert.match(result["content"][0]["text"], /1 mi · pace 7:15\/mi/);
+  });
+
+  it("describe a sport in the names create_workout takes", async () => {
+    const result = await modern("tools/call", {
+      name: "describe_activity",
+      arguments: { activity: "SWIMMING" },
+    });
+    const text: string = result["content"][0]["text"];
+    assert.match(text, /goals: {3}distance, distance \+ sendOff, time, open/);
+    assert.match(text, /targets: heartRateZone, heartRateRange/);
+    assert.doesNotMatch(text, /DISTANCE_TIME|display_name|HEART_RATE/);
+  });
+
+  it("give the total time of a timed session", async () => {
+    const created = await modern("tools/call", { name: "create_workout", arguments: NORWEGIAN });
+    assert.equal(created["structuredContent"]["totalTime"], "43:00");
+    assert.match(created["content"][0]["text"], /, total 43:00 /);
+  });
+
+  it("add metres into kilometres for a run", async () => {
+    const created = await modern("tools/call", {
+      name: "create_workout",
+      arguments: {
+        activity: "RUNNING",
+        blocks: [{ work: { distance: "800m" }, repeat: 8, rest: { distance: "400m" } }],
+      },
+    });
+    assert.equal(created["structuredContent"]["totalDistance"], "9.6 km");
+  });
+
+  it("read a link that was wrapped, encoded or cut off", async () => {
+    const created = await modern("tools/call", { name: "create_workout", arguments: NORWEGIAN });
+    const link: string = created["structuredContent"]["link"];
+    const inspect = (source: string) =>
+      modern("tools/call", { name: "inspect_workout", arguments: { source } });
+
+    for (const source of [
+      link.slice(0, 60) + "\n" + link.slice(60, 120) + "\n" + link.slice(120),
+      link.replace("#", "%23"),
+      `${link}\nSent from my iPhone`,
+    ]) {
+      const result = await inspect(source);
+      assert.notEqual(
+        result["isError"],
+        true,
+        `${JSON.stringify(source)}: ${result["content"][0]["text"]}`,
+      );
+    }
+
+    const cut = await inspect(link.replace(/&n=.*/, "").slice(0, -12));
+    assert.equal(cut["isError"], true);
+    assert.match(cut["content"][0]["text"], /cut off or damaged/);
+  });
+
+  it("say so when a link is long", async () => {
+    const blocks = Array.from({ length: 40 }, (_, i) => ({
+      work: { distance: `${200 + i * 10}m` },
+      repeat: 2,
+      rest: "1:00",
+      label: `Interval ${i + 1} at threshold pace`,
+      alert: { kind: "paceRange", from: "4:20/km", to: "4:40/km" },
+    }));
+    const created = await modern("tools/call", {
+      name: "create_workout",
+      arguments: { activity: "RUNNING", blocks },
+    });
+    assert.match(created["content"][0]["text"], /This link is [\d,]+ characters/);
+  });
+
+  it("refuse a workout too big for a link a chat can carry", async () => {
+    const step = (i: number) => ({
+      distance: "400m",
+      label: `Interval step label number ${i}`,
+      alert: { kind: "paceRange", from: "4:20/km", to: "4:40/km" },
+    });
+    const blocks = Array.from({ length: 30 }, () => ({
+      repeat: 2,
+      steps: Array.from({ length: 10 }, (_, i) => step(i)),
+    }));
+    const result = await modern("tools/call", {
+      name: "validate_workout",
+      arguments: { activity: "RUNNING", blocks },
+    });
+    assert.equal(result["structuredContent"]["valid"], false);
+    assert.match(result["structuredContent"]["errors"][0], /too big for a link/);
+  });
+
+  it("report schema problems in the same verdict as every other, counting from one", async () => {
+    const errors = async (args: Json) => {
+      const result = await modern("tools/call", { name: "validate_workout", arguments: args });
+      assert.notEqual(result["isError"], true);
+      assert.equal(result["structuredContent"]["valid"], false);
+      return result["structuredContent"]["errors"] as string[];
+    };
+    assert.deepEqual(
+      await errors({
+        activity: "RUNNING",
+        blocks: [{ work: { time: "5min" } }, { work: { time: "5min" }, reps: 4 }],
+      }),
+      ['block 2: a block has no field "reps"; use repeat'],
+    );
+    assert.deepEqual(
+      await errors({
+        activity: "RUNNING",
+        blocks: [{ work: { time: "5min" }, rest: { distance: "200m", foo: 1 } }],
+      }),
+      ['block 1 rest: a rest step has no field "foo"'],
+    );
+    assert.deepEqual(await errors({ activity: "running", blocks: [] }), [
+      "activity: activity is one of the names list_activities gives, in capitals, e.g. RUNNING",
+      "blocks: is empty: give at least one block",
+    ]);
+    assert.deepEqual(
+      await errors({ activity: "RUNNING", blocks: [{ work: { time: "5min" } }], sport: "x" }),
+      ['the workout has no field "sport"; use activity'],
+    );
+
+    const created = await modern("tools/call", {
+      name: "create_workout",
+      arguments: { activity: "RUNNING", blocks: [{ work: { time: "5min" } }], sport: "x" },
+    });
+    assert.equal(created["isError"], true);
+    assert.equal(
+      created["content"][0]["text"],
+      'Not built:\n  the workout has no field "sport"; use activity',
+    );
+  });
+
+  it("state the target schema once, not in every place a target goes", async () => {
+    const list = await modern("tools/list");
+    const create = list["tools"].find((t: Json) => t["name"] === "create_workout");
+    assert.ok(create["inputSchema"]["$defs"]["Target"]);
+    // 23.5 KB before the targets moved to $defs, with fewer features.
+    assert.ok(JSON.stringify(list["tools"]).length < 18000);
   });
 
   it("still read a link passed the 0.5 way, as link", async () => {
@@ -293,6 +453,27 @@ describe("the local server", () => {
     }
   });
 
+  it("still hands over the link when the file cannot be written", async () => {
+    const local: LocalAccess = {
+      write() {
+        throw new Error("ENOENT: no such directory");
+      },
+      read() {
+        throw new Error("unused");
+      },
+      validate: () => ({ errors: [], warnings: [] }),
+      qr: () => undefined,
+    };
+    const result = await modern(
+      "tools/call",
+      { name: "create_workout", arguments: { ...NORWEGIAN, outputPath: "/nope/x.workout" } },
+      createMcpHandler(() => buildServer({ site: SITE, local })),
+    );
+    assert.notEqual(result["isError"], true);
+    assert.match(result["structuredContent"]["warnings"][0], /^Could not write \/nope\/x\.workout/);
+    assert.match(result["content"][0]["text"], /\[Open the workout\]\(https:/);
+  });
+
   it("hands over the link as a markdown link to paste", async () => {
     const created = await modern("tools/call", { name: "create_workout", arguments: NORWEGIAN });
     const link: string = created["structuredContent"]["link"];
@@ -311,6 +492,20 @@ describe("the local server", () => {
     assert.ok(target !== undefined, `not one whole markdown link: ${markdown}`);
     const inbound = readWorkoutLink(target.slice(target.indexOf("#")));
     assert.equal(inbound?.title, "Hills :) (easy");
+  });
+
+  it("describes a single-goal workout's sport and goal", async () => {
+    const { readFileSync } = await import("node:fs");
+    const bytes = new Uint8Array(
+      readFileSync(new URL("../../../../testdata/360_cal_cycling.workout", import.meta.url)),
+    );
+    const local = fakeDisk(new Map([["cal.workout", bytes]]));
+    const result = await modern(
+      "tools/call",
+      { name: "inspect_workout", arguments: { source: "cal.workout" } },
+      local,
+    );
+    assert.match(result["content"][0]["text"], /— CYCLING\n {2}one goal: 360 kcal/);
   });
 
   it("says when a file carries fields this schema does not model", async () => {
@@ -376,12 +571,27 @@ describe("paces", () => {
   });
 
   it("are refused unless written m:ss, rather than read as seconds", () => {
-    for (const pace of ["5/km", "4:5/km", "1:04:30/km"]) {
-      const result = workoutSchema.safeParse({
-        activity: "RUNNING",
-        blocks: [{ work: { time: "10min" }, alert: { kind: "pace", pace } }],
-      });
-      assert.equal(result.success, false, pace);
+    for (const pace of ["5/km", "4:5/km", "1:04:30/km", "4:75/km", "0:30/km", "59:59/km"]) {
+      const result = precheck(
+        workoutSchema.parse({
+          activity: "RUNNING",
+          blocks: [{ work: { time: "10min" }, alert: { kind: "pace", pace } }],
+        }),
+      );
+      assert.equal(result.errors.length, 1, `${pace}: ${JSON.stringify(result.errors)}`);
+      assert.match(result.errors[0]!, /^block 1 pace: /);
+    }
+  });
+
+  it("take the ways people write them", () => {
+    for (const pace of ["4:30 min/km", "7:15/mile", "7:15 per mile", "4:30/k", "4:30 /km"]) {
+      const result = precheck(
+        workoutSchema.parse({
+          activity: "RUNNING",
+          blocks: [{ work: { time: "10min" }, alert: { kind: "pace", pace } }],
+        }),
+      );
+      assert.deepEqual(result.errors, [], pace);
     }
   });
 });

@@ -31,10 +31,13 @@ structured results (`link`, `fileName`, `warnings`…; `valid`, `errors`) next t
 the text, and a refusal comes back as a tool error naming the step that is
 wrong.
 
-Distances and durations are strings the library parses: `"400m"`, `"1.2 km"`,
-`"0.5mi"`, `"4:00"`, `":20"`, `"90s"`, `"10min"`. Write the unit: a bare number
-is seconds, or the sport's default unit, which is kilometres for a run, so the
-server warns about `"400"` on one. Targets take heart-rate zones or ranges,
+Distances and durations are strings: `"400m"`, `"1.2 km"`, `"5k"`, `"0.5mi"`,
+`"4:00"`, `":20"`, `"90s"`, `"10min"`, `"1h30min"`. Write the unit: a bare
+number is seconds, or the sport's default unit, which is kilometres for a run,
+so the server warns about `"400"` on one. A time in `"m"` is refused, since
+`"200m"` could be metres or minutes. A rest can be a time or a step of its own
+(a 200 m jog, an open recovery, one with a target), and a block can repeat
+several steps together. Unknown fields are refused rather than ignored. Targets take heart-rate zones or ranges,
 power, cadence, and paces (`"4:30/km"`, `"7:00/mi"`) or km/h, which the server
 converts to the metres per second the file stores.
 
@@ -54,9 +57,11 @@ puts the rule right above the link. A reply looks like this:
 > zone 4 with 3 minute jogs, and a 5 minute cool down. Open this on your iPhone
 > and tap Save the workout:
 >
-> https://workout.javierferrersb.dev/#w=SiREODRGMDU5RC04NzM1…&n=Norwegian%204%C3%974
+> [Open the workout](https://workout.javierferrersb.dev/#w=SiREODRGMDU5RC04NzM1…&n=Norwegian%204%C3%974)
 
-(The real link is longer; the model is told to paste all of it.)
+The result hands the model that markdown link ready to paste, so the chat shows
+a short "Open the workout" link with the whole URL inside. (The real URL is
+longer; the model is told to copy all of it.)
 
 ## The skill
 
@@ -99,9 +104,7 @@ alike. Nobody has to upgrade their client to keep using it.
 Run locally, `create_workout` takes an optional `outputPath` (`~` works) and
 writes the file there too. That file lands on the machine Claude is running on,
 which is not the one paired with your Watch. So the local server also prints a
-QR code. Scan it and the
-composer opens on your phone with the workout already loaded, ready to
-download — the workout travels inside the link itself, so nothing is uploaded
+QR code. Scan it and your phone opens the workout with a Save the workout button — the workout travels inside the link itself, so nothing is uploaded
 and no account is involved.
 
 Blocks are drawn light-on-dark, which is right for a dark terminal. Set
