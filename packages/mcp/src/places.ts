@@ -18,12 +18,10 @@ interface Standard {
 /**
  * Schema errors in the words precheck uses.
  *
- * The SDK checks a tool's arguments before the handler runs, and writes each
- * problem's place as the raw path: `blocks.0.alert.zone`. Precheck counts from
- * one, as people do: `block 1`. Seeing both in one conversation, a model has
- * to work out that blocks.0 is block 1. This wraps a schema so its own errors
- * name the place the same way, `block 1 alert.zone: …`, and leaves its JSON
- * Schema and parsed value exactly as they were.
+ * A raw path names a place as `blocks.0.alert.zone`; precheck counts from one,
+ * as people do: `block 1`. Seeing both in one conversation, a model has to work
+ * out that blocks.0 is block 1, so schema errors are written the same way:
+ * `block 1 alert.zone: …`.
  */
 export function placeOf(path: readonly PropertyKey[]): string {
   const places: string[] = [];
@@ -70,23 +68,32 @@ function explain(issue: Issue, prefix: PropertyKey[]): { path: PropertyKey[]; me
   return [{ path, message: issue.message }];
 }
 
-export function withPlaces<S extends Standard>(schema: S): S {
+/**
+ * Every problem in a failed parse, one line each, in precheck's words:
+ * "block 1 alert.zone: Too big: expected number to be <=5".
+ */
+export function problems(issues: readonly Issue[]): string[] {
+  return issues.flatMap((issue) =>
+    explain(issue, []).map(({ path, message }) => {
+      const place = placeOf(path);
+      return place === "" ? message : `${place}: ${message}`;
+    }),
+  );
+}
+
+/**
+ * The schema as the SDK sees it, minus its checking: every input reaches the
+ * handler, which parses it with the same schema and reports schema problems in
+ * the same list as everything else. Left to the SDK, they came back on one
+ * line behind its own prefix, joined with commas that ran into the messages'
+ * own. Chained to the original rather than copied, so the SDK still finds a
+ * zod schema to publish as JSON Schema.
+ */
+export function unchecked<S extends Standard>(schema: S): S {
   const standard = schema["~standard"];
-  const validate = async (value: unknown) => {
-    const result = await standard.validate(value);
-    if (result.issues === undefined) return result;
-    return {
-      issues: result.issues.flatMap((issue) =>
-        explain(issue, []).map(({ path, message }) => {
-          const place = placeOf(path);
-          return { message: place === "" ? message : `${place}: ${message}` };
-        }),
-      ),
-    };
-  };
-  // Chained to the original rather than copied, so the SDK still finds a zod
-  // schema to turn into JSON Schema; only validation is replaced.
   const wrapped = Object.create(schema) as S;
-  Object.defineProperty(wrapped, "~standard", { value: { ...standard, validate } });
+  Object.defineProperty(wrapped, "~standard", {
+    value: { ...standard, validate: (value: unknown) => ({ value }) },
+  });
   return wrapped;
 }

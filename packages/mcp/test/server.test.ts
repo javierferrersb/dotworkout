@@ -329,29 +329,44 @@ describe("2026-07-28 clients", () => {
     assert.match(result["structuredContent"]["errors"][0], /too big for a link/);
   });
 
-  it("name the place of a schema error the way precheck does, from one", async () => {
-    const message = async (args: Json) => {
+  it("report schema problems in the same verdict as every other, counting from one", async () => {
+    const errors = async (args: Json) => {
       const result = await modern("tools/call", { name: "validate_workout", arguments: args });
-      assert.equal(result["isError"], true);
-      return (result["content"][0]["text"] as string).replace(/^.*validate_workout: /, "");
+      assert.notEqual(result["isError"], true);
+      assert.equal(result["structuredContent"]["valid"], false);
+      return result["structuredContent"]["errors"] as string[];
     };
-    assert.equal(
-      await message({
+    assert.deepEqual(
+      await errors({
         activity: "RUNNING",
         blocks: [{ work: { time: "5min" } }, { work: { time: "5min" }, reps: 4 }],
       }),
-      'block 2: a block has no field "reps"; use repeat',
+      ['block 2: a block has no field "reps"; use repeat'],
     );
-    assert.equal(
-      await message({
+    assert.deepEqual(
+      await errors({
         activity: "RUNNING",
         blocks: [{ work: { time: "5min" }, rest: { distance: "200m", foo: 1 } }],
       }),
-      'block 1 rest: a rest step has no field "foo"',
+      ['block 1 rest: a rest step has no field "foo"'],
     );
+    assert.deepEqual(await errors({ activity: "running", blocks: [] }), [
+      "activity: activity is one of the names list_activities gives, in capitals, e.g. RUNNING",
+      "blocks: is empty: give at least one block",
+    ]);
+    assert.deepEqual(
+      await errors({ activity: "RUNNING", blocks: [{ work: { time: "5min" } }], sport: "x" }),
+      ['the workout has no field "sport"; use activity'],
+    );
+
+    const created = await modern("tools/call", {
+      name: "create_workout",
+      arguments: { activity: "RUNNING", blocks: [{ work: { time: "5min" } }], sport: "x" },
+    });
+    assert.equal(created["isError"], true);
     assert.equal(
-      await message({ activity: "RUNNING", blocks: [{ work: { time: "5min" } }], sport: "x" }),
-      'the workout has no field "sport"; use activity',
+      created["content"][0]["text"],
+      'Not built:\n  the workout has no field "sport"; use activity',
     );
   });
 

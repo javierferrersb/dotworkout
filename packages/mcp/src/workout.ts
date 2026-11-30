@@ -305,7 +305,15 @@ export const workoutShape = {
       'shown in the Workout app and on the link, e.g. "Norwegian 4×4"; always give one, short enough for the Watch',
     ),
   warmup: edgeStep.optional(),
-  blocks: z.array(block).min(1).max(MAX_BLOCKS),
+  blocks: z
+    .array(block, {
+      error: (issue) =>
+        issue.input === undefined
+          ? "is missing: every workout needs blocks, a list with at least one block"
+          : 'is a list of blocks, like [{ "repeat": 4, "work": { "time": "4:00" } }]',
+    })
+    .min(1, { error: "is empty: give at least one block" })
+    .max(MAX_BLOCKS, { error: `has more than ${MAX_BLOCKS} blocks; split it into two workouts` }),
   cooldown: edgeStep.optional(),
 };
 

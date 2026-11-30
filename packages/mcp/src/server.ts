@@ -10,7 +10,7 @@ import {
   describeWorkout,
   totalsOf,
 } from "./describe.js";
-import { withPlaces } from "./places.js";
+import { problems, unchecked } from "./places.js";
 import { precheck } from "./precheck.js";
 import { SKILL_URI, skillCatalog, skillPrompt } from "./skill.js";
 import { VERSION } from "./version.js";
@@ -264,11 +264,22 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
       title: "Validate a workout",
       description:
         "Check a workout against what the activity supports, without building it. Returns every error and warning, each naming the step it is about. Unverified combinations warn rather than fail.",
-      inputSchema: withPlaces(workoutSchema),
+      inputSchema: unchecked(workoutSchema),
       outputSchema: validateOutput,
       annotations: READ_ONLY,
     },
-    async (spec) => {
+    async (raw) => {
+      // Parsed here rather than by the SDK, so a schema problem is one more
+      // line in the same verdict, and valid: false, like any other.
+      const parsed = workoutSchema.safeParse(raw);
+      if (!parsed.success) {
+        const errors = problems(parsed.error.issues);
+        return {
+          ...text(validationText(errors, [])),
+          structuredContent: { valid: false, errors, warnings: [] },
+        };
+      }
+      const spec = parsed.data;
       const { errors, warnings } = check(spec, local);
       return {
         ...text(validationText(errors, warnings)),
@@ -309,7 +320,7 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
         local === undefined
           ? "Build a workout and return a link that opens it on the user's iPhone, ready to save into the Fitness app, which sends it to the Watch. Always give the user the markdown link it returns, with the full URL inside. Check list_activities first for what the activity supports."
           : "Build a workout and return a link (and a QR code) that opens it on the user's iPhone, ready to save into the Fitness app, which sends it to the Watch; give outputPath to also write the .workout file. Always give the user the markdown link it returns, with the full URL inside. Check list_activities first for what the activity supports.",
-      inputSchema: withPlaces(createInput),
+      inputSchema: unchecked(createInput),
       outputSchema: createOutput,
       annotations:
         local === undefined
@@ -322,8 +333,10 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
               openWorldHint: false,
             },
     },
-    async (input) => {
-      const { attachFile, outputPath, ...spec } = input as typeof input & {
+    async (raw) => {
+      const parsed = createInput.safeParse(raw);
+      if (!parsed.success) return failure(`Not built:\n${bullets(problems(parsed.error.issues))}`);
+      const { attachFile, outputPath, ...spec } = parsed.data as typeof parsed.data & {
         attachFile?: boolean;
         outputPath?: string;
       };
