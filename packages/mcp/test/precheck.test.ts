@@ -222,12 +222,12 @@ describe("the matrix, checked against the request", () => {
     const result = precheck(
       spec({
         name: "A very long workout name that goes on and on and on",
-        blocks: [{ repeat: 1000, work: { distance: "50" } }],
+        blocks: [{ repeat: 500, work: { distance: "50" } }],
       }),
     );
     deepStrictEqual(result.errors, []);
     ok(
-      result.warnings.some((w) => w.startsWith("block 1: repeat 1000")),
+      result.warnings.some((w) => w.startsWith("block 1: repeat 500")),
       JSON.stringify(result.warnings),
     );
     ok(
@@ -252,5 +252,44 @@ describe("the matrix, checked against the request", () => {
       result.errors.some((e) => e.includes("It offers: heartRateZone, heartRateRange")),
       JSON.stringify(result.errors),
     );
+  });
+
+  it("will not guess whether 200m is metres or minutes", () => {
+    const result = precheck(
+      spec({
+        activity: "RUNNING",
+        blocks: [{ repeat: 8, work: { distance: "400m" }, rest: "200m" }],
+      }),
+    );
+    deepStrictEqual(result.errors, [
+      'block 1 rest: "200m" could be metres or minutes. Write "200min" for minutes; a distance is { "distance": "200m" }.',
+    ]);
+  });
+
+  it("checks every step of a multi-step repeat and its rests", () => {
+    const result = precheck(
+      spec({
+        activity: "CYCLING",
+        location: "indoor",
+        blocks: [
+          {
+            repeat: 3,
+            steps: [
+              { time: "5min", alert: { kind: "power", watts: 250 } },
+              { distance: "1km", recovery: true },
+            ],
+          },
+          {
+            repeat: 2,
+            work: { time: "1min" },
+            rest: { time: "1min", alert: { kind: "kmh", kmh: 20 } },
+          },
+        ],
+      }),
+    );
+    deepStrictEqual(result.errors, [
+      "block 1 step 2: CYCLING indoors has no distance goal. It offers: time, open.",
+      "block 2 rest: CYCLING indoors has no kmh target. It offers: heartRateZone, heartRateRange, cadence, cadenceRange, power, powerRange.",
+    ]);
   });
 });

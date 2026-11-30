@@ -1,6 +1,7 @@
-import { capabilitiesFor, findSport, parseDistance, parseDuration } from "@dotworkout/domain";
+import { capabilitiesFor, findSport } from "@dotworkout/domain";
+import { readDistance, readDuration, readPace } from "./units.js";
 import { METRIC_OF, goalName, goalNames, kindsFor, targetNames } from "./vocabulary.js";
-import { paceSpeed, type AlertInput, type WorkoutSpec } from "./workout.js";
+import { planOf, type AlertInput, type PlanStep, type WorkoutSpec } from "./workout.js";
 
 /**
  * Everything wrong with a request, each problem naming the step it is in.
@@ -32,12 +33,10 @@ const MANY_REPEATS = 100;
 /** Past this a name is hard to read on the Watch's small screen. */
 const LONG_NAME = 40;
 
-type Step = { distance: string } | { time: string } | { open: true };
-
-function goalKind(step: Step, sendOff: string | undefined): string {
-  if ("open" in step) return "OPEN";
-  if ("time" in step) return "TIME";
-  return sendOff === undefined ? "DISTANCE" : "DISTANCE_TIME";
+function goalKind(step: PlanStep): string {
+  if (step.goal.time !== undefined) return "TIME";
+  if (step.goal.distance === undefined) return "OPEN";
+  return step.sendOff === undefined ? "DISTANCE" : "DISTANCE_TIME";
 }
 
 export function precheck(spec: WorkoutSpec): Precheck {
@@ -68,41 +67,45 @@ export function precheck(spec: WorkoutSpec): Precheck {
     try {
       run();
     } catch (error) {
-      errors.push(`${label} ${field}: ${(error as Error).message}`);
+      errors.push(`${label}${field === "" ? "" : ` ${field}`}: ${(error as Error).message}`);
     }
   };
 
-  const checkStep = (label: string, step: Step, sendOff: string | undefined) => {
-    if ("distance" in step) {
-      parse(label, "distance", () => parseDistance(step.distance, sport.defaultUnit));
+  const checkStep = (step: PlanStep) => {
+    const label = step.where;
+    const { distance, time } = step.goal;
+    if (distance !== undefined) {
+      parse(label, "distance", () => readDistance(distance, sport.defaultUnit));
       // "400" on a run is 400 km: the sport's default unit, not metres. Nobody
       // means that, and the file would be valid, so nothing else would say so.
-      const bare = /^\s*(\d+(?:\.\d+)?)\s*$/.exec(step.distance);
+      const bare = /^\s*(\d+(?:\.\d+)?)\s*$/.exec(distance);
       if (bare !== null && sport.defaultUnit !== "m" && Number(bare[1]) >= 50) {
         warnings.push(
-          `${label}: "${step.distance}" is ${bare[1]} ${sport.defaultUnit}, because ${spec.activity} defaults to ${sport.defaultUnit}. Write "${bare[1]}m" if you meant metres.`,
+          `${label}: "${distance}" is ${bare[1]} ${sport.defaultUnit}, because ${spec.activity} defaults to ${sport.defaultUnit}. Write "${bare[1]}m" if you meant metres.`,
         );
       }
     }
-    if ("time" in step) parse(label, "time", () => parseDuration(step.time));
+    if (time !== undefined)
+      parse(label, label.endsWith(" rest") ? "" : "time", () => readDuration(time));
 
+    const sendOff = step.sendOff;
     if (sendOff !== undefined) {
-      parse(label, "sendOff", () => parseDuration(sendOff));
+      parse(label, "sendOff", () => readDuration(sendOff));
       if (!sendOffs) {
         errors.push(
           `${label}: sendOff is for swimming only. On ${spec.activity}, use rest for the recovery after each repetition.`,
         );
         return;
       }
-      if (!("distance" in step)) {
+      if (distance === undefined) {
         errors.push(
-          `${label}: sendOff needs a distance goal, like { "distance": "100m" } with "sendOff": "2:00", but this step's goal is ${"time" in step ? "time" : "open"}.`,
+          `${label}: sendOff needs a distance goal, like { "distance": "100m" } with "sendOff": "2:00", but this step's goal is ${time !== undefined ? "time" : "open"}.`,
         );
         return;
       }
     }
 
-    const goal = goalKind(step, sendOff);
+    const goal = goalKind(step);
     if (!(can.goals as readonly string[]).includes(goal)) {
       errors.push(
         `${label}: ${where} has no ${goalName(goal)} goal. It offers: ${goalNames(can.goals)}.`,
@@ -141,10 +144,7 @@ export function precheck(spec: WorkoutSpec): Precheck {
       case "pace":
       case "paceRange":
         for (const text of alert.kind === "pace" ? [alert.pace] : [alert.from, alert.to]) {
-          parse(label, "pace", () => {
-            const speed = paceSpeed(text);
-            if (!Number.isFinite(speed)) throw new Error(`"${text}" is not a pace`);
-          });
+          parse(label, "pace", () => readPace(text));
         }
         return;
       default:
@@ -178,29 +178,28 @@ export function precheck(spec: WorkoutSpec): Precheck {
     );
   };
 
-  if (spec.name !== undefined && [...spec.name].length > LONG_NAME) {
+  const name = planOf(spec).name;
+  if (name !== undefined && [...name].length > LONG_NAME) {
     warnings.push(
-      `The name is ${[...spec.name].length} characters. One under ${LONG_NAME} is easier to read on the Watch.`,
+      `The name is ${[...name].length} characters. One under ${LONG_NAME} is easier to read on the Watch.`,
     );
   }
 
-  if (spec.warmup !== undefined) {
-    checkStep("warmup", spec.warmup, spec.warmup.sendOff);
-    checkAlert("warmup", spec.warmup.alert);
-  }
-  spec.blocks.forEach((block, at) => {
-    const label = `block ${at + 1}`;
-    checkStep(label, block.work, block.sendOff);
-    if (block.rest !== undefined) parse(label, "rest", () => parseDuration(block.rest!));
-    checkAlert(label, block.alert);
+  const plan = planOf(spec);
+  const check = (step: PlanStep) => {
+    checkStep(step);
+    checkAlert(step.where, step.alert);
+  };
+  if (plan.warmup !== undefined) check(plan.warmup);
+  for (const block of plan.blocks) {
+    block.steps.forEach(check);
     if (block.repeat >= MANY_REPEATS) {
-      warnings.push(`${label}: repeat ${block.repeat} is a lot of repetitions; check the count.`);
+      warnings.push(
+        `${block.where}: repeat ${block.repeat} is a lot of repetitions; check the count.`,
+      );
     }
-  });
-  if (spec.cooldown !== undefined) {
-    checkStep("cooldown", spec.cooldown, spec.cooldown.sendOff);
-    checkAlert("cooldown", spec.cooldown.alert);
   }
+  if (plan.cooldown !== undefined) check(plan.cooldown);
 
   return { errors, warnings };
 }

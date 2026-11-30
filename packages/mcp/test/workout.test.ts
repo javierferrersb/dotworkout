@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { decode } from "@dotworkout/codec";
 import { steps, totalDistance, validateWorkout } from "@dotworkout/domain";
-import { buildWorkout, toAlertSpec } from "../src/workout.js";
+import { buildWorkout, toAlertSpec, workoutSchema } from "../src/workout.js";
 
 test("a swim spec becomes a valid workout", () => {
   const bytes = buildWorkout({
@@ -86,4 +86,89 @@ test("ranges written high to low go in order, as the Watch needs them", () => {
     ],
   }).toBytes({ skipValidation: true });
   assert.deepEqual(validateWorkout(decode(bytes)).errors, []);
+});
+
+const valid = (spec: unknown) => {
+  const bytes = buildWorkout(workoutSchema.parse(spec)).toBytes({ skipValidation: true });
+  const custom = decode(bytes).customWorkout!;
+  return { custom, errors: validateWorkout(decode(bytes)).errors };
+};
+
+test("a rest can be a distance, open, or carry a target and a label", () => {
+  const { custom, errors } = valid({
+    activity: "RUNNING",
+    blocks: [
+      { repeat: 8, work: { distance: "400m" }, rest: { distance: "200m", label: "jog" } },
+      { repeat: 4, work: { time: "3min" }, rest: { open: true } },
+      {
+        repeat: 3,
+        work: { time: "5min" },
+        rest: { time: "2min", alert: { kind: "heartRateZone", zone: 2 } },
+      },
+    ],
+  });
+  assert.deepEqual(errors, []);
+  const recoveries = steps(custom).filter(
+    (s) => s.position.kind === "block" && s.position.purpose === "recovery",
+  );
+  assert.deepEqual(
+    recoveries.map((s) => s.goal.kind),
+    ["distance", "open", "time"],
+  );
+  assert.equal(recoveries[0]!.label, "jog");
+  assert.ok(recoveries[2]!.alert?.heartRateRangeAlert?.heartRateZone !== undefined);
+});
+
+test("a repeat can hold several steps, each with its own target", () => {
+  const { custom, errors } = valid({
+    activity: "RUNNING",
+    blocks: [
+      {
+        repeat: 3,
+        steps: [
+          { distance: "1km", alert: { kind: "pace", pace: "4:00/km" }, label: "threshold" },
+          { distance: "1km", alert: { kind: "pace", pace: "5:00/km" }, label: "float" },
+          { time: "1min", recovery: true },
+        ],
+      },
+    ],
+  });
+  assert.deepEqual(errors, []);
+  const all = steps(custom);
+  assert.equal(all.length, 3);
+  assert.deepEqual(
+    all.map((s) => [s.label ?? "", s.repetitions]),
+    [
+      ["threshold", 3],
+      ["float", 3],
+      ["", 3],
+    ],
+  );
+});
+
+test("the MCP's readings of 5k, 1h30m and decimal commas are what get stored", () => {
+  const { custom } = valid({
+    activity: "RUNNING",
+    warmup: { time: "1h30m" },
+    blocks: [{ work: { distance: "5k" } }, { work: { distance: "1,5 km" } }],
+    cooldown: { distance: "half marathon" },
+  });
+  assert.deepEqual(
+    steps(custom).map((s) => s.goal),
+    [
+      { kind: "time", duration: { value: 5400, unit: "s" } },
+      { kind: "distance", distance: { value: 5, unit: "km" } },
+      { kind: "distance", distance: { value: 1.5, unit: "km" } },
+      { kind: "distance", distance: { value: 21.0975, unit: "km" } },
+    ],
+  );
+});
+
+test("a blank name is no name", () => {
+  const { custom } = valid({
+    activity: "RUNNING",
+    name: "  \n ",
+    blocks: [{ work: { time: "5min" } }],
+  });
+  assert.ok(custom.displayName === undefined || custom.displayName === "");
 });

@@ -95,20 +95,28 @@ markdown link.
 - `blocks`: the main set, in order. Each block is `repeat` × `work`, with an
   optional `rest` after each repetition, an optional `alert` (target) on the
   work, and an optional `label`. A one-off step is a block with `repeat: 1`.
+  - `rest` is a time (`"1:30"`), or a step of its own:
+    `{ "distance": "200m", "label": "jog" }`, `{ "open": true }`, or one with
+    its own target, `{ "time": "2:00", "alert": { "kind": "heartRateZone", "zone": 2 } }`.
+  - To repeat several steps together (1 km hard, 1 km float), give `steps`
+    instead of `work`: a list of steps, each with its own goal, `alert` and
+    `label`, and `"recovery": true` on the rests.
 - `warmup` / `cooldown`: optional single steps that take the same `alert` and
   `label`.
 
 ### Goals: every step has one
 
-| Goal     | Write                   | Notes                                     |
-| -------- | ----------------------- | ----------------------------------------- |
-| Time     | `{ "time": "4:00" }`    | `"4:00"`, `"90s"`, `"10min"`, `"1:15:00"` |
-| Distance | `{ "distance": "5km" }` | `"400m"`, `"5km"`, `"1mi"`, `"200yd"`     |
-| Open     | `{ "open": true }`      | No goal; the wearer ends the step         |
-| Send-off | distance + `sendOff`    | Swimming only: `"sendOff": "1:45"`        |
+| Goal     | Write                   | Notes                                                  |
+| -------- | ----------------------- | ------------------------------------------------------ |
+| Time     | `{ "time": "4:00" }`    | `"4:00"`, `"90s"`, `"10min"`, `"1:15:00"`, `"1h15min"` |
+| Distance | `{ "distance": "5km" }` | `"400m"`, `"5km"`, `"5k"`, `"1mi"`, `"200yd"`          |
+| Open     | `{ "open": true }`      | No goal; the wearer ends the step                      |
+| Send-off | distance + `sendOff`    | Swimming only: `"sendOff": "1:45"`                     |
 
-Two traps:
+Three traps:
 
+- **"m" is metres, never minutes.** Write minutes as `"10min"` or `"10:00"`. A
+  time written `"200m"` is refused, because it could mean either.
 - **A bare number is seconds or the sport's default unit.** `"10"` as a time is
   10 seconds; write `"10min"` or `"10:00"`. `"400"` as a running distance is
   400 **km**, because running, cycling, walking and hiking default to km;
@@ -131,7 +139,9 @@ Two traps:
 | `cadenceRange`   | `{ "kind": "cadenceRange", "from": 85, "to": 95 }`            |
 
 Paces work in `/km` and `/mi`; the server converts them. A range can be
-written either way round (`"from": 155, "to": 140` is fine). Heart-rate zones are
+written either way round (`"from": 155, "to": 140` is fine). Unknown fields
+are refused rather than ignored, so a typo like `"reps"` comes back as an error
+naming the right field (`repeat`). Heart-rate zones are
 the wearer's own zones on the Watch, so a zone is usually better than made-up
 beats per minute.
 

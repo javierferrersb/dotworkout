@@ -9,10 +9,12 @@ import {
 } from "@dotworkout/codec";
 import {
   capabilitiesFor,
+  findSport,
   formatDistance,
   showsPace,
   steps,
   totalDistance,
+  type Distance,
   type Duration,
   type StepView,
 } from "@dotworkout/domain";
@@ -96,7 +98,7 @@ export function describeWorkout(custom: CustomWorkout, fallbackTitle: string): s
     lines.push(`${indent}${kind.padEnd(9)} ${goalOf(step)}${label}${alert}`);
   }
 
-  const total = totalOf(custom);
+  const total = totalsOf(custom).line;
   if (total !== "") lines.push(`total ${total}`);
   return lines.join("\n");
 }
@@ -189,9 +191,77 @@ function kmh(metersPerSecond: number): string {
   return String(Math.round(metersPerSecond * 3.6 * 10) / 10);
 }
 
-/** "1.4 km", or "2 km + 1 mi" when units are mixed, or "" for a timed session. */
+/**
+ * A sport measured in kilometres reads its metres as kilometres too: 31.6 km,
+ * not "31600 m", and 6.4 km rather than "6 km + 400 m". Swims stay in metres.
+ */
+function distances(custom: CustomWorkout): string {
+  const byUnit = totalDistance(custom).total.byUnit;
+  const activity = CustomWorkout_ActivityType[custom.activityType];
+  const inKm = activity !== undefined && findSport(activity)?.defaultUnit === "km";
+  if (!inKm) return byUnit.map(formatDistance).join(" + ");
+
+  let km = 0;
+  const rest: Distance[] = [];
+  for (const distance of byUnit) {
+    if (distance.unit === "km") km += distance.value;
+    else if (distance.unit === "m") km += distance.value / 1000;
+    else rest.push(distance);
+  }
+  const metric: Distance[] =
+    km === 0
+      ? []
+      : km < 1
+        ? [{ value: Math.round(km * 1000), unit: "m" }]
+        : [{ value: Math.round(km * 100) / 100, unit: "km" }];
+  return [...rest, ...metric].map(formatDistance).join(" + ");
+}
+
+/** Seconds of the steps that have a time, and whether every step has one. */
+function timed(custom: CustomWorkout): { seconds: number; every: boolean } {
+  let seconds = 0;
+  let every = true;
+  for (const step of steps(custom)) {
+    const goal = step.goal;
+    if (goal.kind === "time" || goal.kind === "distanceTime") {
+      seconds += toSeconds(goal.duration) * step.repetitions;
+    } else {
+      every = false;
+    }
+  }
+  return { seconds, every };
+}
+
+const toSeconds = (duration: Duration) =>
+  duration.value * (duration.unit === "h" ? 3600 : duration.unit === "min" ? 60 : 1);
+
+export interface Totals {
+  /** "6.4 km", "5 mi + 6 km", or "" for a session with no distances. */
+  readonly distance: string;
+  /** The timed steps added up, as a clock, or "" when none has a time. */
+  readonly time: string;
+  /** "13:40", "31.6 km" or "6.4 km + 25:00 of timed steps". */
+  readonly line: string;
+}
+
+export function totalsOf(custom: CustomWorkout): Totals {
+  const distance = distances(custom);
+  const { seconds, every } = timed(custom);
+  const time = seconds === 0 ? "" : clock({ value: seconds, unit: "s" });
+  const line =
+    time === ""
+      ? distance
+      : distance === "" && every
+        ? time
+        : distance === ""
+          ? `${time} of timed steps`
+          : `${distance} + ${time} of timed steps`;
+  return { distance, time, line };
+}
+
+/** Kept for callers that only want the distance. */
 export function totalOf(custom: CustomWorkout): string {
-  return totalDistance(custom).total.byUnit.map(formatDistance).join(" + ");
+  return distances(custom);
 }
 
 export function bullets(lines: readonly string[]): string {
