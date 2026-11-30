@@ -33,7 +33,9 @@ const alert = z
     z.strictObject({ kind: z.literal("heartRateZone"), zone: z.number().int().min(1).max(5) }),
     z.strictObject({
       kind: z.literal("heartRateRange"),
-      from: z.number().describe("beats per minute, e.g. 140"),
+      from: z
+        .number()
+        .describe("beats per minute, e.g. 140; for a % of max heart rate, work out the beats"),
       to: z.number().describe(ANY_ORDER),
     }),
     z.strictObject({
@@ -45,10 +47,13 @@ const alert = z
       from: z.number(),
       to: z.number().describe(ANY_ORDER),
     }),
-    z.strictObject({ kind: z.literal("power"), watts: z.number() }),
+    z.strictObject({
+      kind: z.literal("power"),
+      watts: z.number().describe("watts; for a % of FTP, work out the watts from the rider's FTP"),
+    }),
     z.strictObject({
       kind: z.literal("powerRange"),
-      from: z.number(),
+      from: z.number().describe("watts; for a % of FTP, work out the watts"),
       to: z.number().describe(ANY_ORDER),
     }),
     z.strictObject({ kind: z.literal("pace"), pace: pace }),

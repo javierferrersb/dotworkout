@@ -300,4 +300,17 @@ describe("the matrix, checked against the request", () => {
       "block 2 rest: CYCLING indoors has no kmh target. It offers: heartRateZone, heartRateRange, cadence, cadenceRange, power, powerRange.",
     ]);
   });
+
+  it("reports a target the sport does not take once, not with a quibble about its value", () => {
+    const result = precheck(
+      spec({
+        blocks: [
+          { repeat: 4, work: { distance: "100m" }, alert: { kind: "pace", pace: "1:40/100m" } },
+        ],
+      }),
+    );
+    deepStrictEqual(result.errors, [
+      "block 1: SWIMMING has no pace target. It offers: heartRateZone, heartRateRange.",
+    ]);
+  });
 });

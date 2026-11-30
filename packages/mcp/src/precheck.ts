@@ -157,8 +157,14 @@ export function precheck(spec: WorkoutSpec): Precheck {
 
   const checkAlert = (label: string, alert: AlertInput | undefined) => {
     if (alert === undefined) return;
-    checkValues(label, alert);
     const metric = METRIC_OF[alert.kind];
+    const offered =
+      metric === undefined ||
+      (can.alerts as readonly string[]).includes(metric) ||
+      (can.unverifiedAlerts as readonly string[]).includes(metric);
+    // A target the sport does not take is one error, not that plus a quibble
+    // about how its value was written.
+    if (offered) checkValues(label, alert);
     if (metric === undefined) return;
     if ((can.alerts as readonly string[]).includes(metric)) {
       if (kindsFor(metric, spec.activity).includes(alert.kind)) return;
