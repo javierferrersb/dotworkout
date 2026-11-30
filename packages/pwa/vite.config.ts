@@ -34,6 +34,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,webp,woff2}"],
+        // The link-preview card is for crawlers; the app never shows it.
+        globIgnores: ["og.png"],
       },
     }),
   ],
