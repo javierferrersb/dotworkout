@@ -311,6 +311,24 @@ describe("2026-07-28 clients", () => {
     assert.match(created["content"][0]["text"], /This link is [\d,]+ characters/);
   });
 
+  it("refuse a workout too big for a link a chat can carry", async () => {
+    const step = (i: number) => ({
+      distance: "400m",
+      label: `Interval step label number ${i}`,
+      alert: { kind: "paceRange", from: "4:20/km", to: "4:40/km" },
+    });
+    const blocks = Array.from({ length: 30 }, () => ({
+      repeat: 2,
+      steps: Array.from({ length: 10 }, (_, i) => step(i)),
+    }));
+    const result = await modern("tools/call", {
+      name: "validate_workout",
+      arguments: { activity: "RUNNING", blocks },
+    });
+    assert.equal(result["structuredContent"]["valid"], false);
+    assert.match(result["structuredContent"]["errors"][0], /too big for a link/);
+  });
+
   it("state the target schema once, not in every place a target goes", async () => {
     const list = await modern("tools/list");
     const create = list["tools"].find((t: Json) => t["name"] === "create_workout");

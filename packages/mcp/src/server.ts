@@ -54,6 +54,9 @@ const READ_ONLY = { readOnlyHint: true, idempotentHint: true, openWorldHint: fal
 /** Past this many characters a link is worth a word of warning to copy it whole. */
 const LONG_LINK = 4000;
 
+/** Past this a link is too long to trust a model to copy, so nothing is built. */
+const MAX_LINK = 16000;
+
 /** What the link shows as in a chat: opening it leads to a “Save the workout” button. */
 const LINK_TEXT = "Open the workout";
 
@@ -141,6 +144,15 @@ function check(spec: WorkoutSpec, local: LocalAccess | undefined) {
     // Building is cheap and catches what the matrix cannot see, like "0:00/km",
     // so validate_workout never passes a plan create_workout would refuse.
     const bytes = buildWorkout(spec).toBytes({ skipValidation: true });
+    // The link carries the file as base64, a third larger. Past this a model
+    // cannot be trusted to copy it into a reply, and the workout is lost.
+    const linkLength = Math.ceil((bytes.length * 4) / 3);
+    if (linkLength > MAX_LINK) {
+      result.errors.push(
+        `This workout is too big for a link a chat can carry (about ${linkLength.toLocaleString("en")} characters; the limit is ${MAX_LINK.toLocaleString("en")}). Split it into two workouts, or use fewer steps and shorter labels.`,
+      );
+      return result;
+    }
     if (local === undefined) return result;
     const strict = local.validate(bytes);
     result.errors.push(...strict.errors);

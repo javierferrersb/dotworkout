@@ -170,10 +170,15 @@ function oneGoal(value: { distance?: string; time?: string; open?: true }, ctx: 
   });
 }
 
-const label = z.string().describe("free text shown on the Watch; this is where stroke goes");
-const sendOff = duration.describe(
-  'swimming only, on a distance: leave every "2:00" however fast you finish',
-);
+const label = z
+  .string()
+  .max(120)
+  .describe("free text shown on the Watch, a few words; this is where stroke goes")
+  .meta({ id: "Label" });
+const sendOff = z
+  .string()
+  .describe('swimming only, on a distance: leave every "2:00" however fast you finish')
+  .meta({ id: "SendOff" });
 
 /** One step of a repeat, a rest, or a warm up or cool down. */
 const work = z
@@ -276,6 +281,7 @@ export const workoutShape = {
     .describe("indoor changes what a sport offers: a stationary bike has no speed or distance"),
   name: z
     .string()
+    .max(120)
     .optional()
     .describe(
       'shown in the Workout app and on the link, e.g. "Norwegian 4×4"; always give one, short enough for the Watch',
