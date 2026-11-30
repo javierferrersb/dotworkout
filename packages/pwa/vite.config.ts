@@ -37,6 +37,8 @@ export default defineConfig({
         // The privacy policy is its own page, not a route of the app: without this
         // the service worker answers /privacy with the app's index.html.
         navigateFallbackDenylist: [/^\/privacy/],
+        // The link-preview card is for crawlers; the app never shows it.
+        globIgnores: ["og.png"],
       },
     }),
   ],
