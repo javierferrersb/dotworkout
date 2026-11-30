@@ -179,3 +179,17 @@ test("a sport offered in one place is stored there, whatever was asked", () => {
   assert.equal(locationFor({ activity: "YOGA" }), "indoor");
   assert.equal(locationFor({ activity: "CYCLING", location: "indoor" }), "indoor");
 });
+
+test("a workout far past any real session is refused before it becomes a link", () => {
+  const blocks = Array.from({ length: 101 }, () => ({ work: { time: "1min" } }));
+  assert.equal(workoutSchema.safeParse({ activity: "RUNNING", blocks }).success, false);
+  assert.equal(
+    workoutSchema.safeParse({ activity: "RUNNING", blocks: blocks.slice(0, 100) }).success,
+    true,
+  );
+  const steps = Array.from({ length: 21 }, () => ({ time: "1min" }));
+  assert.equal(
+    workoutSchema.safeParse({ activity: "RUNNING", blocks: [{ repeat: 2, steps }] }).success,
+    false,
+  );
+});

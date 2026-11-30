@@ -136,6 +136,14 @@ function unknownKeys(where: string) {
   };
 }
 
+/**
+ * Far past any real session, and well short of a link no one could copy: a
+ * 20,000-block request used to validate, and would have built a link of
+ * megabytes.
+ */
+const MAX_BLOCKS = 100;
+const MAX_STEPS = 20;
+
 const GOAL_HINT = '{ "distance": "400m" }, { "time": "4:00" } or { "open": true }';
 
 /** The goal fields every step has; exactly one is set. */
@@ -222,6 +230,7 @@ const block = z
       steps: z
         .array(step)
         .min(1)
+        .max(MAX_STEPS)
         .optional()
         .describe(
           "instead of work, several steps repeated together in order, e.g. 1 km at threshold then 1 km easy",
@@ -262,7 +271,7 @@ export const workoutShape = {
     .describe("indoor changes what a sport offers: a stationary bike has no speed or distance"),
   name: z.string().optional().describe('shown in the Workout app, e.g. "Norwegian 4×4"'),
   warmup: edgeStep.optional(),
-  blocks: z.array(block).min(1),
+  blocks: z.array(block).min(1).max(MAX_BLOCKS),
   cooldown: edgeStep.optional(),
 };
 

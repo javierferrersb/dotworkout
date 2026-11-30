@@ -18,6 +18,39 @@ const DEFAULT_SITE = "https://workout.javierferrersb.dev";
 
 let handler: McpHttpHandler | undefined;
 
+/**
+ * Open to any origin. The server is stateless, takes no credentials and keeps
+ * nothing, so there is nothing a page could read through it that it could not
+ * get by calling it directly, and browser-based MCP clients need the preflight.
+ */
+const CORS: Record<string, string> = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "POST, GET, DELETE, OPTIONS",
+  "access-control-allow-headers":
+    "content-type, accept, authorization, mcp-protocol-version, mcp-session-id, mcp-method, mcp-name, last-event-id",
+  "access-control-expose-headers": "mcp-session-id, mcp-protocol-version",
+  "access-control-max-age": "86400",
+};
+
+function withCors(response: Response): Response {
+  const headers = new Headers(response.headers);
+  for (const [name, value] of Object.entries(CORS)) headers.set(name, value);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+const HOME = `dotworkout MCP server
+
+Builds custom Apple Watch workouts. This is an MCP endpoint, not a web page:
+add https://mcp.javierferrersb.dev/mcp to Claude, ChatGPT or any MCP client as
+a remote connector. No account needed.
+
+More: https://github.com/javierferrersb/dotworkout/tree/main/packages/mcp
+`;
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -26,18 +59,26 @@ export default {
       return new Response("ok", { headers: { "content-type": "text/plain" } });
     }
 
+    if (url.pathname === "/" && request.method === "GET") {
+      return new Response(HOME, { headers: { "content-type": "text/plain; charset=utf-8" } });
+    }
+
     if (url.pathname !== "/mcp") {
       return new Response("Not found. The MCP endpoint is /mcp.", { status: 404 });
     }
 
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+
     handler ??= createHandler({ site: env.DOTWORKOUT_SITE ?? DEFAULT_SITE });
     try {
-      return await handler.fetch(request);
+      return withCors(await handler.fetch(request));
     } catch (error) {
-      return new Response(JSON.stringify({ error: (error as Error).message }), {
-        status: 500,
-        headers: { "content-type": "application/json" },
-      });
+      return withCors(
+        new Response(JSON.stringify({ error: (error as Error).message }), {
+          status: 500,
+          headers: { "content-type": "application/json" },
+        }),
+      );
     }
   },
 };
