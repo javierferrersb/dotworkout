@@ -47,7 +47,8 @@ A bad reply: "Done! Your workout is ready, open the link above." — the user se
 no link and the workout is gone.
 
 When running locally (Claude Code, desktop), `create_workout` also prints a QR
-code and takes an optional `outputPath` to write the file to disk. Show the QR
+code and takes an optional `outputPath` to write the file to disk: a folder
+(`~/Desktop`) or a full path, with `~` or an absolute path. Show the QR
 block as it is, inside a code block so it keeps its shape, and still give the
 markdown link.
 

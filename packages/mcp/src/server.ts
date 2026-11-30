@@ -27,8 +27,11 @@ import { ACTIVITIES, buildWorkout, tidyText, workoutShape, type WorkoutSpec } fr
  * bundle never pulls in `node:fs`.
  */
 export interface LocalAccess {
-  /** Writes the file and returns the absolute path it went to. */
-  write(path: string, bytes: Uint8Array): string;
+  /**
+   * Writes the file and returns the absolute path it went to. Given a folder,
+   * writes `fileName` inside it.
+   */
+  write(path: string, bytes: Uint8Array, fileName: string): string;
   read(path: string): Uint8Array;
   /** Strict structural validation; heavier than the matrix check, so local only. */
   validate(bytes: Uint8Array): { errors: string[]; warnings: string[] };
@@ -267,7 +270,9 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
           outputPath: z
             .string()
             .optional()
-            .describe("also write the file here, e.g. ~/Desktop/4x4.workout"),
+            .describe(
+              "also write the file here: a folder such as ~/Desktop, or a full path such as ~/Desktop/4x4.workout. Use ~ or an absolute path; a relative one is relative to wherever the client started this server",
+            ),
         }),
   });
 
@@ -314,7 +319,7 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
       let writeError: string | undefined;
       if (outputPath !== undefined && local !== undefined) {
         try {
-          savedTo = local.write(outputPath, bytes);
+          savedTo = local.write(outputPath, bytes, fileNameFor(tidyText(spec.name) ?? "workout"));
         } catch (error) {
           writeError = `Could not write ${outputPath}: ${(error as Error).message}. The link below still has the whole workout.`;
         }
@@ -455,7 +460,9 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
         try {
           binary = decode(bytes, { allowUnknownFields: true });
         } catch (error) {
-          return failure(`Not a workout file this can read: ${(error as Error).message}`);
+          return failure(
+            `${source} is not a .workout file: it does not decode as one (${(error as Error).message}).`,
+          );
         }
       }
 
