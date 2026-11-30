@@ -4,6 +4,7 @@
   "type": "module",
   "description": "MCP server for building Apple .workout files",
   "license": "MIT",
+  "mcpName": "io.github.javierferrersb/dotworkout",
   "author": "Javier Ferrer Sánchez-Barcaiztegui",
   "repository": {
     "type": "git",
