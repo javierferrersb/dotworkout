@@ -1,14 +1,17 @@
 import {
   CustomWorkout_ActivityType,
+  CustomWorkout_LocationType,
   SpeedAlert_Speed_SpeedUnitEnum,
   WorkoutAlert_AlertMetricEnum,
   WorkoutGoal_TimeGoal_TimeUnitType,
   type CustomWorkout,
+  type SingleGoalWorkout,
   type SpeedAlert_SpeedBound,
   type WorkoutAlert,
 } from "@dotworkout/codec";
 import {
   capabilitiesFor,
+  fromWorkoutGoal,
   findSport,
   formatDistance,
   showsPace,
@@ -114,6 +117,36 @@ export function describeWorkout(custom: CustomWorkout, fallbackTitle: string): s
   return lines.join("\n");
 }
 
+/**
+ * A workout with one goal and no steps, the kind the Workout app makes from
+ * "Open", "Calories", "Time" or "Distance": its sport, where, and the goal.
+ */
+export function describeSingleGoal(workout: SingleGoalWorkout, title: string): string {
+  const activity = CustomWorkout_ActivityType[workout.activityType] ?? "unknown activity";
+  const indoor = workout.locationType === CustomWorkout_LocationType.INDOOR ? " indoors" : "";
+  let goal = "open";
+  if (workout.goal !== undefined) {
+    const spec = fromWorkoutGoal(workout.goal);
+    switch (spec.kind) {
+      case "distance":
+        goal = formatDistance(spec.distance);
+        break;
+      case "time":
+        goal = clock(spec.duration);
+        break;
+      case "energy":
+        goal = `${Math.round(spec.kilocalories)} kcal`;
+        break;
+      case "distanceTime":
+        goal = `${formatDistance(spec.distance)} on ${clock(spec.duration)}`;
+        break;
+      default:
+        goal = "open";
+    }
+  }
+  return `${title} — ${activity}${indoor}\n  one goal: ${goal} (a single-goal workout, with no steps)`;
+}
+
 /** Every duration as a clock, "0:45", "4:00" or "1:30:00", so a list reads alike. */
 export function clock(duration: Duration): string {
   const factor = duration.unit === "h" ? 3600 : duration.unit === "min" ? 60 : 1;
@@ -159,7 +192,8 @@ export function describeAlert(alert: WorkoutAlert, paced: boolean, perMile = fal
     const [a, b] = [metersPerSecond(lower), metersPerSecond(upper)];
     if (a === undefined || b === undefined) return `a speed target in units this does not read`;
     return paced
-      ? `pace ${range(pace(a, perMile), pace(b, perMile))}/${perMile ? "mi" : "km"}${average}`
+      ? // Faster first, the way runners write a band: 5:00–5:30/km.
+        `pace ${range(pace(Math.max(a, b), perMile), pace(Math.min(a, b), perMile))}/${perMile ? "mi" : "km"}${average}`
       : `speed ${range(kmh(a), kmh(b))} km/h${average}`;
   }
 

@@ -3,7 +3,13 @@ import { z } from "zod";
 import { WorkoutBinarySchema, decode, findUnknownFields } from "@dotworkout/codec";
 import { readWorkoutLink, steps, workoutLink } from "@dotworkout/domain";
 import { attachment, fileNameFor } from "./attach.js";
-import { bullets, describeActivity, describeWorkout, totalsOf } from "./describe.js";
+import {
+  bullets,
+  describeActivity,
+  describeSingleGoal,
+  describeWorkout,
+  totalsOf,
+} from "./describe.js";
 import { precheck } from "./precheck.js";
 import { SKILL_URI, skillCatalog, skillPrompt } from "./skill.js";
 import { VERSION } from "./version.js";
@@ -464,7 +470,14 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
             bullets(unknown.map((f) => `${f.path} field ${f.fieldNumber} (${f.wireTypeName})`));
 
       const custom = binary.customWorkout;
-      if (custom === undefined) return text(`Single-goal workout named ${title}.${note}`);
+      if (custom === undefined) {
+        const single = binary.singleGoalWorkout;
+        return text(
+          (single === undefined
+            ? `${title}: a workout with no steps and no goal this can read.`
+            : describeSingleGoal(single, title)) + note,
+        );
+      }
       return text(describeWorkout(custom, title) + note);
     },
   );

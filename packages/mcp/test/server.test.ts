@@ -216,7 +216,7 @@ describe("2026-07-28 clients", () => {
           },
         ],
       }),
-      ["Workout — RUNNING", "  work      5 km · pace 4:40–4:30/km", "total 5 km"].join("\n"),
+      ["Workout — RUNNING", "  work      5 km · pace 4:30–4:40/km", "total 5 km"].join("\n"),
     );
   });
 
@@ -433,6 +433,20 @@ describe("the local server", () => {
     assert.ok(target !== undefined, `not one whole markdown link: ${markdown}`);
     const inbound = readWorkoutLink(target.slice(target.indexOf("#")));
     assert.equal(inbound?.title, "Hills :) (easy");
+  });
+
+  it("describes a single-goal workout's sport and goal", async () => {
+    const { readFileSync } = await import("node:fs");
+    const bytes = new Uint8Array(
+      readFileSync(new URL("../../../../testdata/360_cal_cycling.workout", import.meta.url)),
+    );
+    const local = fakeDisk(new Map([["cal.workout", bytes]]));
+    const result = await modern(
+      "tools/call",
+      { name: "inspect_workout", arguments: { source: "cal.workout" } },
+      local,
+    );
+    assert.match(result["content"][0]["text"], /— CYCLING\n {2}one goal: 360 kcal/);
   });
 
   it("says when a file carries fields this schema does not model", async () => {
