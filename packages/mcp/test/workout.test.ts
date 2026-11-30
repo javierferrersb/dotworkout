@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { decode } from "@dotworkout/codec";
 import { steps, totalDistance, validateWorkout } from "@dotworkout/domain";
-import { buildWorkout, toAlertSpec, workoutSchema } from "../src/workout.js";
+import { buildWorkout, locationFor, toAlertSpec, workoutSchema } from "../src/workout.js";
 
 test("a swim spec becomes a valid workout", () => {
   const bytes = buildWorkout({
@@ -171,4 +171,11 @@ test("a blank name is no name", () => {
     blocks: [{ work: { time: "5min" } }],
   });
   assert.ok(custom.displayName === undefined || custom.displayName === "");
+});
+
+test("a sport offered in one place is stored there, whatever was asked", () => {
+  assert.equal(locationFor({ activity: "SWIMMING", location: "indoor" }), "outdoor");
+  assert.equal(locationFor({ activity: "YOGA", location: "outdoor" }), "indoor");
+  assert.equal(locationFor({ activity: "YOGA" }), "indoor");
+  assert.equal(locationFor({ activity: "CYCLING", location: "indoor" }), "indoor");
 });

@@ -1,7 +1,13 @@
 import { capabilitiesFor, findSport } from "@dotworkout/domain";
 import { readDistance, readDuration, readPace } from "./units.js";
 import { METRIC_OF, goalName, goalNames, kindsFor, targetNames } from "./vocabulary.js";
-import { planOf, type AlertInput, type PlanStep, type WorkoutSpec } from "./workout.js";
+import {
+  locationFor,
+  planOf,
+  type AlertInput,
+  type PlanStep,
+  type WorkoutSpec,
+} from "./workout.js";
 
 /**
  * Everything wrong with a request, each problem naming the step it is in.
@@ -46,16 +52,13 @@ export function precheck(spec: WorkoutSpec): Precheck {
   const sport = findSport(spec.activity);
   if (sport === undefined) return { errors: [`Unknown activity ${spec.activity}`], warnings };
 
-  const fallback = sport.locations[0] ?? "outdoor";
-  let location = spec.location ?? fallback;
-  if (!sport.locations.includes(location)) {
-    errors.push(
+  const location = locationFor(spec);
+  if (spec.location !== undefined && spec.location !== location) {
+    warnings.push(
       spec.activity === "SWIMMING"
-        ? `SWIMMING has no "${location}" location: a pool swim is stored as outdoor, so leave location out.`
-        : `${spec.activity} is only offered ${sport.locations.join(" or ")}, not ${location}: leave location out.`,
+        ? `A pool swim is stored as outdoor, so it was built as outdoor; it makes no difference to the workout. Leave location out.`
+        : `${spec.activity} is only offered ${location}, so it was built as ${location}; it makes no difference to the workout. Leave location out.`,
     );
-    // Keep checking the rest against what the sport does offer.
-    location = fallback;
   }
 
   const can = capabilitiesFor(spec.activity, location);

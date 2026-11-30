@@ -117,22 +117,30 @@ describe("the matrix, checked against the request", () => {
     );
   });
 
-  it("rejects a location the sport is not offered in", () => {
+  it("builds a sport offered in one place there, with a warning, whatever location was asked", () => {
     const result = precheck(spec({ activity: "SWIMMING", location: "indoor" }));
-    ok(result.errors.length > 0, "the matrix offers pool swimming in one location only");
+    deepStrictEqual(result.errors, []);
+    ok(
+      result.warnings.some((w) => w.startsWith("A pool swim is stored as outdoor")),
+      JSON.stringify(result.warnings),
+    );
+    const yoga = precheck(
+      spec({
+        activity: "YOGA",
+        location: "outdoor",
+        blocks: [{ repeat: 1, work: { time: "20min" } }],
+      }),
+    );
+    deepStrictEqual(yoga.errors, []);
+    ok(
+      yoga.warnings.some((w) => w.startsWith("YOGA is only offered indoor")),
+      JSON.stringify(yoga.warnings),
+    );
   });
 
   it("says so plainly when the activity is not one we know", () => {
     const result = precheck(spec({ activity: "QUIDDITCH" as WorkoutSpec["activity"] }));
     deepStrictEqual(result.errors, ["Unknown activity QUIDDITCH"]);
-  });
-
-  it("tells a pool swimmer to leave location out, rather than that swimming is outdoor only", () => {
-    const result = precheck(spec({ activity: "SWIMMING", location: "indoor" }));
-    ok(
-      result.errors.some((e) => e.includes("pool swim") && e.includes("leave location out")),
-      JSON.stringify(result.errors),
-    );
   });
 
   it("says a send-off needs a distance when it is put on a time goal", () => {

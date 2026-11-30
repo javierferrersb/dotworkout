@@ -543,10 +543,11 @@ A pace target on a treadmill is fine, but cadence is not:
 }
 ```
 
-A pool swim marked indoor: Apple stores pool swims as outdoor, so leave
-`location` out for any swim.
+A pool swim marked indoor: Apple stores pool swims as outdoor, so the server
+builds it as outdoor and warns. Leave `location` out for any swim, and for any
+sport offered in one place only (`list_activities` says where each one is).
 
-```json invalid
+```json warning
 {
   "activity": "SWIMMING",
   "location": "indoor",

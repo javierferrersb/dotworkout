@@ -33,30 +33,41 @@ import type { Activity } from "./workout.js";
  */
 const NOTES: Record<string, string> = {
   SWIMMING:
-    'Only swimming has send-offs: a distance goal with "sendOff": "2:00". A pool swim is the default location, so leave location out. There is no stroke field: put the stroke in label.',
+    'Only swimming has send-offs: a distance goal with "sendOff": "2:00". There is no stroke field: put the stroke in label.',
 };
 
 export function describeActivity(activity: Activity): string {
-  const outdoor = capabilitiesFor(activity, "outdoor");
+  const sport = findSport(activity);
+  const places = sport?.locations ?? ["outdoor"];
+  // A sport stored in one place only is described as it is there.
+  const main = capabilitiesFor(activity, places[0] ?? "outdoor");
   const indoor = capabilitiesFor(activity, "indoor");
+  const hasDistance = [...main.goals, ...(places.includes("indoor") ? indoor.goals : [])].some(
+    (goal) => goal.startsWith("DISTANCE"),
+  );
 
   const lines = [
     activity +
-      (outdoor.enumerated ? "" : " (never checked on a device: anything allowed, with a warning)"),
-    `  goals:   ${goalNames(outdoor.goals)}`,
-    `  targets: ${targetNames(outdoor.alerts, activity)}`,
+      (main.enumerated ? "" : " (never checked on a device: anything allowed, with a warning)"),
+    `  where:   ${places.length > 1 ? "outdoor (the default) or indoor" : `${places[0]} only${activity === "SWIMMING" ? " (a pool swim is stored as outdoor)" : ""}, so leave location out`}` +
+      (hasDistance && sport !== undefined
+        ? ` · a bare distance number is in ${sport.defaultUnit}`
+        : ""),
+    `  goals:   ${goalNames(main.goals)}`,
+    `  targets: ${targetNames(main.alerts, activity)}`,
   ];
 
   const differsIndoors =
-    indoor.goals.join() !== outdoor.goals.join() || indoor.alerts.join() !== outdoor.alerts.join();
+    places.length > 1 &&
+    (indoor.goals.join() !== main.goals.join() || indoor.alerts.join() !== main.alerts.join());
   if (differsIndoors) {
     lines.push(
       `  indoor:  goals ${goalNames(indoor.goals)} · targets ${targetNames(indoor.alerts, activity)}`,
     );
   }
-  if (outdoor.unverifiedAlerts.length > 0) {
+  if (main.unverifiedAlerts.length > 0) {
     lines.push(
-      `  targets, unverified (allowed, will warn): ${targetNames(outdoor.unverifiedAlerts, activity)}`,
+      `  targets, unverified (allowed, will warn): ${targetNames(main.unverifiedAlerts, activity)}`,
     );
   }
   const note = NOTES[activity];

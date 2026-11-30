@@ -383,6 +383,19 @@ export function goalOf(step: PlanStep, defaultUnit: "m" | "km"): GoalSpec {
     : { kind: "distanceTime", distance, duration: readDuration(step.sendOff) };
 }
 
+/**
+ * Where the workout is stored. A sport offered in one place only takes that
+ * place whatever was asked: a HIIT session or a pool swim "indoors" changes
+ * nothing about what the sport offers, so it is not worth refusing.
+ */
+export function locationFor(
+  spec: Pick<WorkoutSpec, "activity" | "location">,
+): "outdoor" | "indoor" {
+  const offered = findSport(spec.activity)?.locations ?? ["outdoor"];
+  const asked = spec.location ?? offered[0] ?? "outdoor";
+  return offered.includes(asked) ? asked : (offered[0] ?? "outdoor");
+}
+
 export function buildWorkout(spec: WorkoutSpec): WorkoutBuilder {
   const sport = findSport(spec.activity);
   if (sport === undefined) throw new Error(`Unknown activity ${spec.activity}`);
@@ -391,7 +404,7 @@ export function buildWorkout(spec: WorkoutSpec): WorkoutBuilder {
 
   const builder: WorkoutBuilder = custom(sport.type, plan.name, {
     defaultUnit: sport.defaultUnit,
-    location: spec.location ?? sport.locations[0] ?? "outdoor",
+    location: locationFor(spec),
   });
 
   const draft = (step: PlanStep) => ({
