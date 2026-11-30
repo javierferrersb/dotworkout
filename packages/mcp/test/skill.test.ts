@@ -92,4 +92,20 @@ describe("the reported version", () => {
     };
     assert.equal(VERSION, pkg.version);
   });
+
+  it("is the version server.json lists for the MCP Registry", () => {
+    const read = (file: string) => JSON.parse(readFileSync(join(packageRoot, file), "utf8"));
+    const pkg = read("package.json") as { version: string; name: string; mcpName: string };
+    const server = read("server.json") as {
+      name: string;
+      version: string;
+      packages: { identifier: string; version: string }[];
+    };
+    assert.equal(server.name, pkg.mcpName);
+    assert.equal(server.version, pkg.version);
+    assert.deepEqual(
+      server.packages.map((p) => [p.identifier, p.version]),
+      [[pkg.name, pkg.version]],
+    );
+  });
 });

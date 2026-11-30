@@ -65,6 +65,9 @@ the link _is_ the workout.
 Run locally, it writes the file to a path you give it and prints a QR code that
 opens the same link on your phone.
 
+The [privacy policy](https://workout.javierferrersb.dev/privacy) covers both
+the composer and the hosted server.
+
 ## Why it works
 
 A model cannot write this format from memory. It is undocumented binary
@@ -195,8 +198,8 @@ The Worker at `mcp.javierferrersb.dev` deploys itself from `main` once the tests
 pass. The npm package goes out in three steps:
 
 1. In a PR, run `npm version <x.y.z> --workspace @dotworkout/mcp --no-git-tag-version`
-   and set `VERSION` in `packages/mcp/src/version.ts` to match (a test checks
-   they agree). Merge it.
+   and set `VERSION` in `packages/mcp/src/version.ts` and both `version` fields
+   in `packages/mcp/server.json` to match (a test checks they agree). Merge it.
 2. Tag the merge commit and push the tag:
 
    ```bash
@@ -213,6 +216,19 @@ pass. The npm package goes out in three steps:
    from a terminal with `npm stage list @dotworkout/mcp` and
    `npm stage approve <stage-id>`. `npm stage download <stage-id>` fetches the
    tarball to look at first, and `npm stage reject <stage-id>` drops it.
+
+4. Once it is live on npm, list the new version in the
+   [MCP Registry](https://registry.modelcontextprotocol.io). The registry checks
+   the npm package's `mcpName`, so npm has to come first:
+
+   ```bash
+   cd packages/mcp
+   mcp-publisher login github
+   mcp-publisher publish
+   ```
+
+   `brew install mcp-publisher` installs the CLI; `mcp-publisher validate`
+   checks `server.json` without publishing.
 
 The job refuses a tag that is not on `main`, one that does not match the package
 version, a version already on npm, and an `@dotworkout/*` dependency pinned to a
