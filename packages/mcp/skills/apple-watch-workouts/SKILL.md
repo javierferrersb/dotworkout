@@ -56,7 +56,8 @@ markdown link.
 1. **Check the sport.** Call `describe_activity` (one sport) or
    `list_activities` (all of them). Support differs per sport and per location:
    an indoor bike has no distance goal and no speed target, an indoor run has no
-   power or cadence, and only swimming has send-offs.
+   power or cadence, and only swimming has send-offs. Each sport also says where
+   it happens: set `location` only for sports offered both outdoors and indoors.
 2. **Write the plan as a spec** (format below). When the user gives zones,
    paces or watts, use them; when they don't, pick sensible defaults and say
    what you picked.

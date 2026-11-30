@@ -104,8 +104,7 @@ alike. Nobody has to upgrade their client to keep using it.
 Run locally, `create_workout` takes an optional `outputPath` (`~` works) and
 writes the file there too. That file lands on the machine Claude is running on,
 which is not the one paired with your Watch. So the local server also prints a
-QR code. Scan it and the
-composer opens on your phone with the workout already loaded, ready to save — the workout travels inside the link itself, so nothing is uploaded
+QR code. Scan it and your phone opens the workout with a Save the workout button — the workout travels inside the link itself, so nothing is uploaded
 and no account is involved.
 
 Blocks are drawn light-on-dark, which is right for a dark terminal. Set

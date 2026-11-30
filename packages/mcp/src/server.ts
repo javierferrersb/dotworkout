@@ -73,7 +73,7 @@ const LINK_RULE = `Give the user the markdown link below on its own line, so it 
 const markdownLink = (link: string) =>
   `[${LINK_TEXT}](${link.replace(/\(/g, "%28").replace(/\)/g, "%29")})`;
 
-export const INSTRUCTIONS = `dotworkout builds custom workouts for the Apple Watch Workout app (.workout files): intervals, warm ups, cool downs, repeats, swim send-offs, and heart rate, pace, power or cadence targets.
+export const INSTRUCTIONS = `dotworkout builds custom workouts for the Apple Watch Workout app (.workout files): warm ups, cool downs, repeats (of one step or several), rests by time, distance or open, swim send-offs, and heart rate, pace, power or cadence targets.
 
 Work in this order: list_activities or describe_activity to see what the sport supports, validate_workout to check the plan, then create_workout. Never guess support: a power target on a swim, or a distance goal on an indoor bike, makes a file the Watch rejects.
 

@@ -58,8 +58,8 @@ cadence alerts.
 ## Getting it onto your Watch
 
 Hosted, the server returns a link with the workout encoded inside it. Open it on
-your iPhone and the browser app loads it, ready to download; it lands in the
-Fitness app and syncs to the Watch. Nothing is uploaded and nothing is stored —
+your iPhone and tap Save the workout; it lands in the Fitness app and syncs to
+the Watch. Nothing is uploaded and nothing is stored —
 the link _is_ the workout.
 
 Run locally, it writes the file to a path you give it and prints a QR code that
