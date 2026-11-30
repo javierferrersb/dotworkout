@@ -329,6 +329,32 @@ describe("2026-07-28 clients", () => {
     assert.match(result["structuredContent"]["errors"][0], /too big for a link/);
   });
 
+  it("name the place of a schema error the way precheck does, from one", async () => {
+    const message = async (args: Json) => {
+      const result = await modern("tools/call", { name: "validate_workout", arguments: args });
+      assert.equal(result["isError"], true);
+      return (result["content"][0]["text"] as string).replace(/^.*validate_workout: /, "");
+    };
+    assert.equal(
+      await message({
+        activity: "RUNNING",
+        blocks: [{ work: { time: "5min" } }, { work: { time: "5min" }, reps: 4 }],
+      }),
+      'block 2: a block has no field "reps"; use repeat',
+    );
+    assert.equal(
+      await message({
+        activity: "RUNNING",
+        blocks: [{ work: { time: "5min" }, rest: { distance: "200m", foo: 1 } }],
+      }),
+      'block 1 rest: a rest step has no field "foo"',
+    );
+    assert.equal(
+      await message({ activity: "RUNNING", blocks: [{ work: { time: "5min" } }], sport: "x" }),
+      'the workout has no field "sport"; use activity',
+    );
+  });
+
   it("state the target schema once, not in every place a target goes", async () => {
     const list = await modern("tools/list");
     const create = list["tools"].find((t: Json) => t["name"] === "create_workout");

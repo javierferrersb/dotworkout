@@ -127,12 +127,27 @@ const ALIASES: Record<string, string> = {
 };
 
 /** An unknown field named, and the right one when it is a known slip. */
-function unknownKeys(where: string) {
+/** What a model writes at the top level when it guesses. */
+export const TOP_ALIASES: Record<string, string> = {
+  title: "name",
+  description: "name",
+  sport: "activity",
+  type: "activity",
+  workoutType: "activity",
+  steps: "blocks",
+  intervals: "blocks",
+  sets: "blocks",
+  warmUp: "warmup",
+  coolDown: "cooldown",
+  environment: "location",
+};
+
+export function unknownKeys(where: string, aliases: Record<string, string> = ALIASES) {
   return (issue: { code?: string; keys?: string[] }) => {
     if (issue.code !== "unrecognized_keys" || issue.keys === undefined) return undefined;
     return issue.keys
       .map((key) => {
-        const meant = ALIASES[key] ?? ALIASES[key.toLowerCase()];
+        const meant = aliases[key] ?? aliases[key.toLowerCase()];
         return meant === undefined
           ? `${where} has no field "${key}"`
           : `${where} has no field "${key}"; use ${meant}`;
@@ -196,7 +211,10 @@ const restStep = z
   .superRefine(oneGoal);
 
 const rest = z
-  .union([duration, restStep])
+  .union([duration, restStep], {
+    error:
+      'rest is a time as a string, like ":30" or "2:00", or a step like { "distance": "200m" } or { "open": true }',
+  })
   .describe(
     'recovery after each repetition: a time like ":30" or "2:00", or a step such as { "distance": "200m", "label": "jog" }, { "open": true } or { "time": "1:00", "alert": { "kind": "heartRateZone", "zone": 2 } }',
   );
@@ -291,7 +309,9 @@ export const workoutShape = {
   cooldown: edgeStep.optional(),
 };
 
-export const workoutSchema = z.strictObject(workoutShape);
+export const workoutSchema = z.strictObject(workoutShape, {
+  error: unknownKeys("the workout", TOP_ALIASES),
+});
 
 export type WorkoutSpec = z.infer<typeof workoutSchema>;
 

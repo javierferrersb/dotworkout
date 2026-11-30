@@ -10,10 +10,20 @@ import {
   describeWorkout,
   totalsOf,
 } from "./describe.js";
+import { withPlaces } from "./places.js";
 import { precheck } from "./precheck.js";
 import { SKILL_URI, skillCatalog, skillPrompt } from "./skill.js";
 import { VERSION } from "./version.js";
-import { ACTIVITIES, buildWorkout, tidyText, workoutShape, type WorkoutSpec } from "./workout.js";
+import {
+  ACTIVITIES,
+  TOP_ALIASES,
+  buildWorkout,
+  tidyText,
+  unknownKeys,
+  workoutSchema,
+  workoutShape,
+  type WorkoutSpec,
+} from "./workout.js";
 
 /**
  * One definition of the server, served two ways.
@@ -254,7 +264,7 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
       title: "Validate a workout",
       description:
         "Check a workout against what the activity supports, without building it. Returns every error and warning, each naming the step it is about. Unverified combinations warn rather than fail.",
-      inputSchema: z.object(workoutShape),
+      inputSchema: withPlaces(workoutSchema),
       outputSchema: validateOutput,
       annotations: READ_ONLY,
     },
@@ -267,26 +277,29 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
     },
   );
 
-  const createInput = z.object({
-    ...workoutShape,
-    ...(local === undefined
-      ? {
-          attachFile: z
-            .boolean()
-            .optional()
-            .describe(
-              "also return the file itself, for clients that render an attachment. Off by default: a client that cannot render one rejects the whole reply rather than ignoring it, and then nothing comes back at all.",
-            ),
-        }
-      : {
-          outputPath: z
-            .string()
-            .optional()
-            .describe(
-              "also write the file here: a folder such as ~/Desktop, or a full path such as ~/Desktop/4x4.workout. Use ~ or an absolute path; a relative one is relative to wherever the client started this server",
-            ),
-        }),
-  });
+  const createInput = z.strictObject(
+    {
+      ...workoutShape,
+      ...(local === undefined
+        ? {
+            attachFile: z
+              .boolean()
+              .optional()
+              .describe(
+                "also return the file itself, for clients that render an attachment. Off by default: a client that cannot render one rejects the whole reply rather than ignoring it, and then nothing comes back at all.",
+              ),
+          }
+        : {
+            outputPath: z
+              .string()
+              .optional()
+              .describe(
+                "also write the file here: a folder such as ~/Desktop, or a full path such as ~/Desktop/4x4.workout. Use ~ or an absolute path; a relative one is relative to wherever the client started this server",
+              ),
+          }),
+    },
+    { error: unknownKeys("the workout", TOP_ALIASES) },
+  );
 
   server.registerTool(
     "create_workout",
@@ -296,7 +309,7 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
         local === undefined
           ? "Build a workout and return a link that opens it on the user's iPhone, ready to save into the Fitness app, which sends it to the Watch. Always give the user the markdown link it returns, with the full URL inside. Check list_activities first for what the activity supports."
           : "Build a workout and return a link (and a QR code) that opens it on the user's iPhone, ready to save into the Fitness app, which sends it to the Watch; give outputPath to also write the .workout file. Always give the user the markdown link it returns, with the full URL inside. Check list_activities first for what the activity supports.",
-      inputSchema: createInput,
+      inputSchema: withPlaces(createInput),
       outputSchema: createOutput,
       annotations:
         local === undefined
