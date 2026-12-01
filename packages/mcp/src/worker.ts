@@ -1,5 +1,6 @@
 import type { McpHttpHandler } from "@modelcontextprotocol/server";
 import { createHandler } from "./http.js";
+import { ICONS } from "./icons.generated.js";
 
 /**
  * Cloudflare Workers entry point.
@@ -42,7 +43,7 @@ function withCors(response: Response): Response {
   });
 }
 
-const HOME = `dotworkout MCP server
+const HOME_TEXT = `dotworkout MCP server
 
 Builds custom Apple Watch workouts. This is an MCP endpoint, not a web page:
 add https://mcp.javierferrersb.dev/mcp to Claude, ChatGPT or any MCP client as
@@ -50,6 +51,35 @@ a remote connector. No account needed.
 
 More: https://github.com/javierferrersb/dotworkout/tree/main/packages/mcp
 `;
+
+/**
+ * The same note as a page, so that it can name its icons: connector
+ * directories and favicon services read this host's page and /favicon.ico,
+ * not the icons in serverInfo.
+ */
+const HOME = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dotworkout MCP server</title>
+<link rel="icon" href="/favicon.ico" sizes="32x32 48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+</head>
+<body><pre>${HOME_TEXT}</pre></body>
+</html>
+`;
+
+/** Icons change only with a deploy; a day keeps fetchers from asking on every visit. */
+function icon(path: string): Response | undefined {
+  const found = ICONS[path];
+  if (found === undefined) return undefined;
+  const bytes = Uint8Array.from(atob(found.base64), (c) => c.charCodeAt(0));
+  return new Response(bytes, {
+    headers: { "content-type": found.type, "cache-control": "public, max-age=86400" },
+  });
+}
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -60,7 +90,12 @@ export default {
     }
 
     if (url.pathname === "/" && request.method === "GET") {
-      return new Response(HOME, { headers: { "content-type": "text/plain; charset=utf-8" } });
+      return new Response(HOME, { headers: { "content-type": "text/html; charset=utf-8" } });
+    }
+
+    if (request.method === "GET" || request.method === "HEAD") {
+      const found = icon(url.pathname);
+      if (found !== undefined) return found;
     }
 
     if (url.pathname !== "/mcp") {

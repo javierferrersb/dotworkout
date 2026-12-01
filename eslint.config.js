@@ -23,6 +23,7 @@ export default tseslint.config(
       "packages/codec/src/gen/**",
       "packages/domain/src/generated/**",
       "packages/mcp/src/skills.generated.ts",
+      "packages/mcp/src/icons.generated.ts",
     ],
   },
   js.configs.recommended,

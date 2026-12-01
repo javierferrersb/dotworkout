@@ -49,4 +49,27 @@ describe("the Worker", () => {
     assert.equal(home.status, 200);
     assert.match(await home.text(), /remote connector/);
   });
+
+  it("names its icons on the home page, for directories and favicon services", async () => {
+    const page = await (await worker.fetch(new Request("https://mcp.example/"), env)).text();
+    assert.match(page, /<link rel="icon" href="\/favicon.ico"/);
+    assert.match(page, /<link rel="apple-touch-icon" href="\/apple-touch-icon.png">/);
+  });
+
+  it("serves its favicons with the right types and bytes", async () => {
+    const ico = await worker.fetch(new Request("https://mcp.example/favicon.ico"), env);
+    assert.equal(ico.status, 200);
+    assert.equal(ico.headers.get("content-type"), "image/x-icon");
+    const bytes = new Uint8Array(await ico.arrayBuffer());
+    assert.deepEqual([...bytes.subarray(0, 4)], [0, 0, 1, 0], "an ICO header");
+
+    const png = await worker.fetch(new Request("https://mcp.example/apple-touch-icon.png"), env);
+    assert.equal(png.headers.get("content-type"), "image/png");
+    const sig = new Uint8Array(await png.arrayBuffer()).subarray(0, 4);
+    assert.deepEqual([...sig], [0x89, 0x50, 0x4e, 0x47], "a PNG signature");
+
+    const svg = await worker.fetch(new Request("https://mcp.example/favicon.svg"), env);
+    assert.equal(svg.headers.get("content-type"), "image/svg+xml");
+    assert.match(await svg.text(), /^<svg /);
+  });
 });

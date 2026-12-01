@@ -199,6 +199,30 @@ function svg(palette) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${GRID} ${GRID}">${layers}</svg>\n`;
 }
 
+/**
+ * A .ico holding PNG images, which every browser and favicon fetcher since
+ * Windows Vista reads. Plenty of crawlers only ever ask for /favicon.ico.
+ */
+function ico(images) {
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0);
+  header.writeUInt16LE(1, 2);
+  header.writeUInt16LE(images.length, 4);
+  let offset = 6 + 16 * images.length;
+  const entries = images.map(({ size, png }) => {
+    const entry = Buffer.alloc(16);
+    entry[0] = size >= 256 ? 0 : size;
+    entry[1] = size >= 256 ? 0 : size;
+    entry.writeUInt16LE(1, 4);
+    entry.writeUInt16LE(32, 6);
+    entry.writeUInt32LE(png.length, 8);
+    entry.writeUInt32LE(offset, 12);
+    offset += png.length;
+    return entry;
+  });
+  return Buffer.concat([header, ...entries, ...images.map(({ png }) => png)]);
+}
+
 const which = process.argv[2] ?? "apple";
 const palette = PALETTES[which];
 if (palette === undefined) throw new Error(`unknown palette: ${which}`);
@@ -209,6 +233,10 @@ mkdirSync(outDir, { recursive: true });
 
 writeFileSync(resolve(outDir, "favicon.svg"), svg(palette));
 writeFileSync(resolve(outDir, "favicon-96.png"), render(96, palette, undefined, 0.94));
+writeFileSync(
+  resolve(outDir, "favicon.ico"),
+  ico([32, 48].map((size) => ({ size, png: render(size, palette, undefined, 0.94) }))),
+);
 writeFileSync(resolve(outDir, "icon-192.png"), render(192, palette, undefined, 0.94));
 writeFileSync(resolve(outDir, "icon-512.png"), render(512, palette, undefined, 0.94));
 writeFileSync(resolve(outDir, "icon-512-maskable.png"), render(512, palette, CANVAS, 0.62));
