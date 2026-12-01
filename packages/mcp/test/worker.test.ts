@@ -56,6 +56,16 @@ describe("the Worker", () => {
     assert.match(page, /<link rel="apple-touch-icon" href="\/apple-touch-icon.png">/);
   });
 
+  it("answers ChatGPT's domain challenge with the bare token, once one is set", async () => {
+    const path = "https://mcp.example/.well-known/openai-apps-challenge";
+    assert.equal((await worker.fetch(new Request(path), env)).status, 404);
+
+    const reply = await worker.fetch(new Request(path), { OPENAI_APPS_CHALLENGE: " tok_123\n" });
+    assert.equal(reply.status, 200);
+    assert.equal(reply.headers.get("content-type"), "text/plain; charset=utf-8");
+    assert.equal(await reply.text(), "tok_123");
+  });
+
   it("serves its favicons with the right types and bytes", async () => {
     const ico = await worker.fetch(new Request("https://mcp.example/favicon.ico"), env);
     assert.equal(ico.status, 200);

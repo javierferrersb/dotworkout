@@ -34,9 +34,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,webp,woff2}"],
-        // The privacy policy is its own page, not a route of the app: without this
-        // the service worker answers /privacy with the app's index.html.
-        navigateFallbackDenylist: [/^\/privacy/],
+        // The privacy policy and terms are their own pages, not routes of the app:
+        // without this the service worker answers them with the app's index.html.
+        navigateFallbackDenylist: [/^\/privacy/, /^\/terms/],
         // The link-preview card is for crawlers; the app never shows it.
         globIgnores: ["og.png"],
       },
