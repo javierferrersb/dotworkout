@@ -23,6 +23,7 @@
     "generate:skills": "node scripts/gen-skills.mjs",
     "generate:icons": "node scripts/gen-icons.mjs apple 10",
     "generate:worker-icons": "node scripts/gen-worker-icons.mjs",
+    "build:chatgpt": "node scripts/build-chatgpt-plugin.mjs",
     "build": "tsc -b packages/codec packages/domain packages/notation packages/mcp packages/pwa/tsconfig.test.json",
     "clean": "tsc -b --clean packages/codec packages/domain packages/notation packages/mcp packages/pwa/tsconfig.test.json",
     "test": "npm run build && node --test \"packages/*/dist/test/*.test.js\" \"packages/pwa/dist-test/test/*.test.js\"",

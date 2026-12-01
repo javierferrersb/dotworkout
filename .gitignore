@@ -14,3 +14,4 @@ dist-test/
 
 # wrangler local state (workerd cache, dev bundles)
 .wrangler/
+packages/mcp/dist-chatgpt/

@@ -1,0 +1,99 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "dotworkout",
+  "version": "1.0.0",
+  "description": "Build custom Apple Watch workouts from a description: intervals, repeats, warm-ups and cool-downs, with heart rate, pace, power and cadence targets checked against what the Watch supports. Returns a link that saves the workout to Fitness on the iPhone.",
+  "author": {
+    "name": "Javier Ferrer Sánchez-Barcaiztegui",
+    "url": "https://workout.javierferrersb.dev"
+  },
+  "homepage": "https://workout.javierferrersb.dev",
+  "repository": "https://github.com/javierferrersb/dotworkout",
+  "license": "MIT",
+  "keywords": ["apple watch", "workout", "intervals", "running", "cycling", "swimming", "training"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Dot Workout",
+        "shortDescription": "Apple Watch workouts on demand",
+        "longDescription": "Dot Workout builds custom workouts for the Apple Watch Workout app. Describe the session in your own words, such as \"a Norwegian 4×4 in zone 4 with three minute jogs\" or \"8×50 freestyle on 1:00, then 4×100 on 2:00\", and ChatGPT turns it into a real .workout file.\n\nIt covers the 14 activities the Workout app offers custom workouts for, including running, cycling, swimming, rowing, HIIT, strength and yoga. Workouts can have warm-ups, cool-downs, repeated sets, rests, time and distance goals, and heart rate, pace, power and cadence alerts.\n\nChatGPT checks each plan against what the Watch actually supports for that activity, which was read off a real device, so it won't give you a power target on a swim or a distance goal on an indoor ride that the Watch would reject.\n\nWhen the workout is ready, ChatGPT gives you a link. Open it on your iPhone, tap Save the workout, and it lands in the Fitness app and syncs to your Watch, under Workout → Custom.\n\nNothing is stored. The workout travels inside the link, and the server keeps no data, accounts or history. No sign-in is needed.\n\nIt's for runners, cyclists, swimmers and anyone who trains with an Apple Watch and wants structured sessions without building them step by step in the Workout app. It needs an iPhone and an Apple Watch to save and run the workouts, and it can't change workouts already on the Watch.",
+        "developerName": "Javier Ferrer Sánchez-Barcaiztegui",
+        "category": "Other",
+        "capabilities": [
+          "Build custom Apple Watch workouts from a description",
+          "Check a workout against what each activity supports",
+          "Explain what an activity's goals and alerts allow",
+          "Describe a workout from a shared dotworkout link"
+        ],
+        "websiteURL": "https://workout.javierferrersb.dev",
+        "supportURL": "https://github.com/javierferrersb/dotworkout/issues",
+        "privacyPolicyURL": "https://workout.javierferrersb.dev/privacy",
+        "termsOfServiceURL": "https://workout.javierferrersb.dev/terms",
+        "defaultPrompt": [
+          "Make me a Norwegian 4×4: four minutes in zone 4, three minute jogs between.",
+          "Build a swim set: 8×50 on 1:00, then 4×100 on 2:00.",
+          "Create a 45 minute indoor cycling workout with power intervals."
+        ],
+        "brandColor": "#FA114F",
+        "brandColorDark": "#FA114F",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Norwegian 4×4 interval run",
+              "prompt": "Make me a Norwegian 4×4: four by four minutes in zone 4 with three minute jogs between.",
+              "tools_triggered": "list_activities, validate_workout, create_workout",
+              "expected_behavior": "Builds an outdoor run with a warm-up, 4 repeats of 4:00 in heart rate zone 4 and 3:00 jog, and a cool-down, then replies with an \"Open the workout\" link."
+            },
+            {
+              "description": "Pool swim set with send-offs",
+              "prompt": "Build me a pool swim: 8×50 on 1:00, then 4×100 on 2:00.",
+              "tools_triggered": "describe_activity, validate_workout, create_workout",
+              "expected_behavior": "Builds a swim with two repeat blocks, 8 × 50 m with a 1:00 send-off and 4 × 100 m with a 2:00 send-off, and returns a link. The Watch asks for the pool length when the workout starts."
+            },
+            {
+              "description": "Question about what an activity supports",
+              "prompt": "Can I set a power target on a swim?",
+              "tools_triggered": "describe_activity",
+              "expected_behavior": "Says no, explains that swimming supports only heart rate zone and range alerts, and doesn't build a workout."
+            },
+            {
+              "description": "Indoor cycling with power intervals",
+              "prompt": "Create a 40 minute indoor cycle: 10 min easy, 5×3 min at 250 W with 2 min easy between, 10 min cool-down.",
+              "tools_triggered": "describe_activity, validate_workout, create_workout",
+              "expected_behavior": "Builds an indoor cycle with power alerts on the work intervals and returns a link."
+            },
+            {
+              "description": "Reading back a shared workout",
+              "prompt": "What's in this workout? (paste the link returned by the first test case)",
+              "tools_triggered": "inspect_workout",
+              "expected_behavior": "Describes the warm-up, the 4 × (4:00 in zone 4, 3:00 jog) repeat and the cool-down."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Unrelated nutrition question",
+              "prompt": "What's a good dinner after a long run?"
+            },
+            {
+              "description": "Asks for workout history, which it can't read",
+              "prompt": "Show me the workouts I did last week."
+            },
+            {
+              "description": "Asks to change the Watch, which it can't do",
+              "prompt": "Delete the workouts on my Apple Watch."
+            }
+          ]
+        },
+        "demo_recording_url": "https://github.com/javierferrersb/dotworkout/blob/main/docs/demo/demo.mp4",
+        "commerce": false
+      },
+      "publication": {
+        "release_notes": "First release: build, check and explain custom Apple Watch workouts, and read back shared dotworkout links."
+      }
+    }
+  }
+}
