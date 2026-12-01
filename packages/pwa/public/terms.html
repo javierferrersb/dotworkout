@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Terms of use — Dot Workout</title>
+    <meta
+      name="description"
+      content="The terms for using Dot Workout and its MCP server: free, open source, provided as is."
+    />
+    <link rel="canonical" href="https://workout.javierferrersb.dev/terms" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      // Same choices the app stores, so the page opens in the app's language and theme.
+      (function () {
+        var root = document.documentElement;
+        try {
+          var theme = localStorage.getItem("dotworkout.theme");
+          if (theme === "light" || theme === "dark") root.dataset.theme = theme;
+          var lang = localStorage.getItem("dotworkout.locale");
+          if (lang !== "en" && lang !== "es") {
+            lang = (navigator.language || "en").toLowerCase().indexOf("es") === 0 ? "es" : "en";
+          }
+          var asked = new URLSearchParams(location.search).get("lang");
+          if (asked === "en" || asked === "es") lang = asked;
+          root.lang = lang;
+          if (lang === "es") document.title = "Condiciones de uso — Dot Workout";
+        } catch (error) {
+          return;
+        }
+      })();
+    </script>
+    <style>
+      :root {
+        --bg: #0d0d0e;
+        --surface: #151516;
+        --hairline: #262629;
+        --text: #ededef;
+        --secondary: #a3a3aa;
+        --tertiary: #7a7a82;
+        --accent: #5aa8ff;
+        color-scheme: dark;
+      }
+      :root[data-theme="light"] {
+        --bg: #fafaf9;
+        --surface: #ffffff;
+        --hairline: #e6e6e2;
+        --text: #151514;
+        --secondary: #5a5a55;
+        --tertiary: #78786f;
+        --accent: #0a5fd0;
+        color-scheme: light;
+      }
+      @media (prefers-color-scheme: light) {
+        :root:not([data-theme="dark"]) {
+          --bg: #fafaf9;
+          --surface: #ffffff;
+          --hairline: #e6e6e2;
+          --text: #151514;
+          --secondary: #5a5a55;
+          --tertiary: #78786f;
+          --accent: #0a5fd0;
+          color-scheme: light;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.6 -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI Variable Text",
+          "Segoe UI",
+          Inter,
+          system-ui,
+          sans-serif;
+        -webkit-text-size-adjust: 100%;
+      }
+      main {
+        max-width: 680px;
+        margin: 0 auto;
+        padding: max(32px, env(safe-area-inset-top)) 24px max(64px, env(safe-area-inset-bottom));
+      }
+      nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 40px;
+        font-size: 14px;
+      }
+      nav .home {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--text);
+        font-weight: 600;
+        text-decoration: none;
+      }
+      nav .home img {
+        border-radius: 6px;
+      }
+      nav .lang a {
+        color: var(--secondary);
+      }
+      nav .lang a[aria-current="true"] {
+        color: var(--text);
+        text-decoration: none;
+        font-weight: 600;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 30px;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+      }
+      .updated {
+        margin: 0 0 32px;
+        color: var(--tertiary);
+        font-size: 14px;
+      }
+      .summary {
+        margin: 0 0 40px;
+        padding: 16px 20px;
+        background: var(--surface);
+        border: 1px solid var(--hairline);
+        border-radius: 12px;
+      }
+      h2 {
+        margin: 40px 0 8px;
+        font-size: 19px;
+        letter-spacing: -0.01em;
+      }
+      p,
+      li {
+        color: var(--secondary);
+      }
+      strong {
+        color: var(--text);
+      }
+      ul {
+        padding-left: 20px;
+      }
+      li + li {
+        margin-top: 6px;
+      }
+      a {
+        color: var(--accent);
+      }
+      code {
+        font-size: 0.9em;
+      }
+      :root:not([lang="es"]) article[lang="es"],
+      :root[lang="es"] article[lang="en"] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <nav>
+        <a class="home" href="/">
+          <img src="/favicon.svg" alt="" width="24" height="24" />
+          Dot Workout
+        </a>
+        <span class="lang">
+          <a href="?lang=en" hreflang="en" lang="en" data-lang="en">English</a>
+          ·
+          <a href="?lang=es" hreflang="es" lang="es" data-lang="es">Español</a>
+        </span>
+      </nav>
+
+      <article lang="en">
+        <h1>Terms of use</h1>
+        <p class="updated">Last updated 1 December 2026</p>
+
+        <p class="summary">
+          <strong>In short:</strong> Dot Workout is a free, open-source tool. Use it for your own
+          training, don't abuse the hosted server, and check a workout makes sense for you before
+          you run it. It comes with no guarantees.
+        </p>
+
+        <h2>What these terms cover</h2>
+        <p>
+          These terms apply to the composer at <code>workout.javierferrersb.dev</code> and the MCP
+          server at <code>mcp.javierferrersb.dev</code>, which AI assistants such as Claude and
+          ChatGPT use to build workouts. Using either one means you accept them. How your data is
+          handled is in the <a href="/privacy">privacy policy</a>.
+        </p>
+
+        <h2>The service</h2>
+        <ul>
+          <li>
+            Dot Workout builds workout files for the Apple Watch Workout app. It's free, needs no
+            account, and is run by Javier, an independent developer, in his spare time.
+          </li>
+          <li>
+            It may change, pause or stop at any time, and has no uptime promise. The code is public
+            under the
+            <a href="https://github.com/javierferrersb/dotworkout/blob/main/LICENSE">MIT licence</a
+            >, so you can always run your own copy.
+          </li>
+        </ul>
+
+        <h2>Using it fairly</h2>
+        <ul>
+          <li>Don't overload, attack or try to break the hosted server or the composer.</li>
+          <li>
+            Don't use it to break the law or anyone else's rights, or present it as an official
+            Apple product.
+          </li>
+          <li>If something is misused, access to the hosted server can be limited or blocked.</li>
+        </ul>
+
+        <h2>Not medical advice</h2>
+        <p>
+          Workouts, whether you build them yourself or an AI assistant builds them for you, are not
+          medical or coaching advice. Check that intensity, heart-rate zones and duration suit you,
+          and talk to a doctor before starting hard training or if you have a health condition. Stop
+          if you feel unwell.
+        </p>
+
+        <h2>AI assistants</h2>
+        <p>
+          When you use Dot Workout through an AI assistant, the assistant decides what to build from
+          what you ask. Look over the workout before you save it. Your use of the assistant is
+          covered by its own provider's terms.
+        </p>
+
+        <h2>No warranty</h2>
+        <p>
+          Dot Workout is provided as is, without warranties of any kind. A workout might not open,
+          might not match what you asked for, or might stop working with a future watchOS update. As
+          far as the law allows, Javier isn't liable for any loss or harm that comes from using it.
+          Nothing here limits rights you have under consumer law that can't be waived.
+        </p>
+
+        <h2>Apple</h2>
+        <p>
+          Apple, Apple Watch, iPhone and Fitness are trademarks of Apple Inc. Dot Workout is an
+          independent project and isn't made, endorsed or supported by Apple.
+        </p>
+
+        <h2>Changes and contact</h2>
+        <p>
+          Changes to these terms appear here, with a new date, and in the project's history on
+          GitHub. Questions:
+          <a href="https://github.com/javierferrersb/dotworkout/issues">open an issue on GitHub</a>.
+        </p>
+      </article>
+
+      <article lang="es">
+        <h1>Condiciones de uso</h1>
+        <p class="updated">Última actualización: 1 de diciembre de 2026</p>
+
+        <p class="summary">
+          <strong>En resumen:</strong> Dot Workout es una herramienta gratuita y de código abierto.
+          Úsala para tu propio entrenamiento, no abuses del servidor alojado y comprueba que un
+          entrenamiento tiene sentido para ti antes de hacerlo. No tiene garantías.
+        </p>
+
+        <h2>Qué cubren estas condiciones</h2>
+        <p>
+          Estas condiciones se aplican al editor en <code>workout.javierferrersb.dev</code> y al
+          servidor MCP en <code>mcp.javierferrersb.dev</code>, que usan asistentes de IA como Claude
+          y ChatGPT para crear entrenamientos. Usar cualquiera de los dos significa que las aceptas.
+          Cómo se tratan tus datos está en la <a href="/privacy">política de privacidad</a>.
+        </p>
+
+        <h2>El servicio</h2>
+        <ul>
+          <li>
+            Dot Workout crea archivos de entrenamiento para la app Entreno del Apple Watch. Es
+            gratuito, no necesita cuenta y lo gestiona Javier, un desarrollador independiente, en su
+            tiempo libre.
+          </li>
+          <li>
+            Puede cambiar, pausarse o dejar de funcionar en cualquier momento, y no promete ningún
+            tiempo de disponibilidad. El código es público con la
+            <a href="https://github.com/javierferrersb/dotworkout/blob/main/LICENSE">licencia MIT</a
+            >, así que siempre puedes ejecutar tu propia copia.
+          </li>
+        </ul>
+
+        <h2>Uso justo</h2>
+        <ul>
+          <li>No sobrecargues, ataques ni intentes romper el servidor alojado ni el editor.</li>
+          <li>
+            No lo uses para infringir la ley ni los derechos de nadie, ni lo presentes como un
+            producto oficial de Apple.
+          </li>
+          <li>
+            Si se hace un mal uso, el acceso al servidor alojado puede limitarse o bloquearse.
+          </li>
+        </ul>
+
+        <h2>No es consejo médico</h2>
+        <p>
+          Los entrenamientos, tanto si los creas tú como si los crea un asistente de IA, no son
+          consejo médico ni de un entrenador. Comprueba que la intensidad, las zonas de frecuencia
+          cardiaca y la duración son adecuadas para ti, y consulta a un médico antes de empezar a
+          entrenar fuerte o si tienes algún problema de salud. Para si te encuentras mal.
+        </p>
+
+        <h2>Asistentes de IA</h2>
+        <p>
+          Cuando usas Dot Workout a través de un asistente de IA, el asistente decide qué crear a
+          partir de lo que pides. Revisa el entrenamiento antes de guardarlo. El uso del asistente
+          se rige por las condiciones de su propio proveedor.
+        </p>
+
+        <h2>Sin garantía</h2>
+        <p>
+          Dot Workout se ofrece tal cual, sin garantías de ningún tipo. Un entrenamiento podría no
+          abrirse, no coincidir con lo que pediste o dejar de funcionar con una futura versión de
+          watchOS. En la medida en que lo permita la ley, Javier no es responsable de ninguna
+          pérdida o daño derivado de su uso. Nada de esto limita los derechos irrenunciables que te
+          reconozca la normativa de consumo.
+        </p>
+
+        <h2>Apple</h2>
+        <p>
+          Apple, Apple Watch, iPhone y Fitness son marcas comerciales de Apple Inc. Dot Workout es
+          un proyecto independiente y no está creado, respaldado ni soportado por Apple.
+        </p>
+
+        <h2>Cambios y contacto</h2>
+        <p>
+          Los cambios en estas condiciones aparecerán aquí, con una fecha nueva, y en el historial
+          del proyecto en GitHub. Para preguntas,
+          <a href="https://github.com/javierferrersb/dotworkout/issues"
+            >abre una incidencia en GitHub</a
+          >.
+        </p>
+      </article>
+    </main>
+    <script>
+      // Mark the current language and remember a switch, like the app's own language menu.
+      (function () {
+        var lang = document.documentElement.lang;
+        document.querySelectorAll("[data-lang]").forEach(function (link) {
+          if (link.dataset.lang === lang) link.setAttribute("aria-current", "true");
+          link.addEventListener("click", function () {
+            try {
+              localStorage.setItem("dotworkout.locale", link.dataset.lang);
+            } catch (error) {
+              return;
+            }
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>

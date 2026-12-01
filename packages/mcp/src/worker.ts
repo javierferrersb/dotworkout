@@ -13,6 +13,13 @@ import { ICONS } from "./icons.generated.js";
  */
 interface Env {
   readonly DOTWORKOUT_SITE?: string;
+  /**
+   * The token ChatGPT's app review asks for at
+   * /.well-known/openai-apps-challenge to prove this host belongs to us. Set
+   * it as a Worker secret (it survives deploys, unlike a dashboard variable):
+   * `npx wrangler secret put OPENAI_APPS_CHALLENGE` in packages/mcp.
+   */
+  readonly OPENAI_APPS_CHALLENGE?: string;
 }
 
 const DEFAULT_SITE = "https://workout.javierferrersb.dev";
@@ -87,6 +94,14 @@ export default {
 
     if (url.pathname === "/health") {
       return new Response("ok", { headers: { "content-type": "text/plain" } });
+    }
+
+    if (url.pathname === "/.well-known/openai-apps-challenge") {
+      const token = env.OPENAI_APPS_CHALLENGE?.trim();
+      // The token alone, as plain text: no JSON, no trailing newline.
+      return token
+        ? new Response(token, { headers: { "content-type": "text/plain; charset=utf-8" } })
+        : new Response("Not found.", { status: 404 });
     }
 
     if (url.pathname === "/" && request.method === "GET") {

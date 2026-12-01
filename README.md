@@ -70,8 +70,9 @@ the link _is_ the workout.
 Run locally, it writes the file to a path you give it and prints a QR code that
 opens the same link on your phone.
 
-The [privacy policy](https://workout.javierferrersb.dev/privacy) covers both
-the composer and the hosted server.
+The [privacy policy](https://workout.javierferrersb.dev/privacy) and
+[terms of use](https://workout.javierferrersb.dev/terms) cover both the composer
+and the hosted server.
 
 ## Why it works
 

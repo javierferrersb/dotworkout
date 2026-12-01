@@ -17,6 +17,7 @@
       href: "https://github.com/javierferrersb/dotworkout/tree/main/packages/mcp",
     },
     { key: "about.open.privacy", href: "/privacy" },
+    { key: "about.open.terms", href: "/terms" },
   ] as const;
 
   const SECTIONS = [
