@@ -43,9 +43,10 @@ claude mcp add -s user dotworkout -- npx -y @dotworkout/mcp
 
 `-s user` registers it everywhere rather than in the current directory only.
 
-**Try it first** on [Glama](https://glama.ai/mcp/servers/javierferrersb/dotworkout):
-browse the tools, check its quality score, or call them in the
-[MCP Inspector](https://glama.ai/mcp/inspector) before adding it anywhere.
+**Try it first** on
+[Glama](https://glama.ai/mcp/connectors/io.github.javierferrersb/dotworkout):
+browse the tools, check its quality score, or press Try in Browser to call them
+in an MCP inspector before adding it anywhere.
 
 ## Ask for a workout
 
