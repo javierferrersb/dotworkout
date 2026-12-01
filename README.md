@@ -12,6 +12,10 @@ Watch workouts. Describe the session in plain language and get back a
 > Make me a Norwegian 4×4 — four by four minutes in zone 4 with three minute
 > jogs between. Use dotworkout.
 
+<p align="center">
+  <a href="docs/demo/demo.mp4"><img src="docs/demo/demo.gif" width="300" alt="On an iPhone: asking Claude for a Norwegian 4×4 with dotworkout, tapping Open the workout, and adding it to the Apple Watch from Fitness" /></a>
+</p>
+
 Rather build it yourself? The same workouts can be made by hand in the
 [browser app](#build-one-by-hand-in-the-browser) at
 <https://workout.javierferrersb.dev>.
