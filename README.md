@@ -4,6 +4,7 @@
 
 [![CI](https://github.com/javierferrersb/dotworkout/actions/workflows/ci.yml/badge.svg)](https://github.com/javierferrersb/dotworkout/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/@dotworkout/mcp?label=%40dotworkout%2Fmcp)](https://www.npmjs.com/package/@dotworkout/mcp)
+[![dotworkout MCP server on Glama](https://glama.ai/mcp/servers/javierferrersb/dotworkout/badges/score.svg)](https://glama.ai/mcp/servers/javierferrersb/dotworkout)
 
 An MCP server that lets Claude, ChatGPT and other agents build custom Apple
 Watch workouts. Describe the session in plain language and get back a
@@ -41,6 +42,10 @@ claude mcp add -s user dotworkout -- npx -y @dotworkout/mcp
 ```
 
 `-s user` registers it everywhere rather than in the current directory only.
+
+**Try it first** on [Glama](https://glama.ai/mcp/servers/javierferrersb/dotworkout):
+browse the tools, check its quality score, or call them in the
+[MCP Inspector](https://glama.ai/mcp/inspector) before adding it anywhere.
 
 ## Ask for a workout
 

@@ -111,7 +111,18 @@ describe("2026-07-28 clients", () => {
       "create_workout",
       "inspect_workout",
     ]);
-    for (const tool of result["tools"]) assert.equal(tool["annotations"]["readOnlyHint"], true);
+    for (const tool of result["tools"]) {
+      assert.ok(tool["title"], `${tool["name"]} has a title`);
+      assert.deepEqual(
+        {
+          readOnlyHint: tool["annotations"]["readOnlyHint"],
+          destructiveHint: tool["annotations"]["destructiveHint"],
+          openWorldHint: tool["annotations"]["openWorldHint"],
+        },
+        { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+        `${tool["name"]} spells out every hint`,
+      );
+    }
     assert.ok(result["ttlMs"] > 0);
     assert.equal(result["cacheScope"], "public");
   });

@@ -59,7 +59,13 @@ export interface ServerOptions {
 /** Nothing here changes between deploys often enough to refetch within the hour. */
 const STATIC: CacheHint = { ttlMs: 60 * 60 * 1000, cacheScope: "public" };
 
-const READ_ONLY = { readOnlyHint: true, idempotentHint: true, openWorldHint: false } as const;
+/** Hosted tools only read and compute. Directories (ChatGPT's in particular) want every hint spelled out. */
+const READ_ONLY = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+} as const;
 
 /** Past this many characters a link is worth a word of warning to copy it whole. */
 const LONG_LINK = 4000;
