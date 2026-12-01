@@ -17,11 +17,12 @@
     "node": ">=22"
   },
   "scripts": {
-    "generate": "npm run generate:proto && npm run generate:constraints && npm run generate:skills",
+    "generate": "npm run generate:proto && npm run generate:constraints && npm run generate:skills && npm run generate:worker-icons",
     "generate:proto": "buf generate",
     "generate:constraints": "node scripts/gen-compatibility.mjs",
     "generate:skills": "node scripts/gen-skills.mjs",
     "generate:icons": "node scripts/gen-icons.mjs apple 10",
+    "generate:worker-icons": "node scripts/gen-worker-icons.mjs",
     "build": "tsc -b packages/codec packages/domain packages/notation packages/mcp packages/pwa/tsconfig.test.json",
     "clean": "tsc -b --clean packages/codec packages/domain packages/notation packages/mcp packages/pwa/tsconfig.test.json",
     "test": "npm run build && node --test \"packages/*/dist/test/*.test.js\" \"packages/pwa/dist-test/test/*.test.js\"",
