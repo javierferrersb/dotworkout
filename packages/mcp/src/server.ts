@@ -249,7 +249,7 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
     {
       title: "List activities",
       description:
-        "Every activity that can be built, with the goals and alerts each one supports indoors and out. Read this before building a workout: support differs per activity and guessing produces files the Watch rejects.",
+        "Every activity that can be built, with the goals and alerts each one supports indoors and out. Support differs per activity, and the Watch rejects a file that uses a goal or alert its activity lacks.",
       annotations: { title: "List activities", ...READ_ONLY },
     },
     async () => text(ACTIVITIES.map(describeActivity).join("\n\n")),
@@ -327,8 +327,8 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
       title: "Create a workout",
       description:
         local === undefined
-          ? "Build a workout and return a link that opens it on the user's iPhone, ready to save into the Fitness app, which sends it to the Watch. Always give the user the markdown link it returns, with the full URL inside. Check list_activities first for what the activity supports."
-          : "Build a workout and return a link (and a QR code) that opens it on the user's iPhone, ready to save into the Fitness app, which sends it to the Watch; give outputPath to also write the .workout file. Always give the user the markdown link it returns, with the full URL inside. Check list_activities first for what the activity supports.",
+          ? "Build a workout and return a link that opens it on the user's iPhone, ready to save into the Fitness app, which sends it to the Watch. The reply includes the link as markdown, with the whole workout encoded in its URL."
+          : "Build a workout and return a link (and a QR code) that opens it on the user's iPhone, ready to save into the Fitness app, which sends it to the Watch; outputPath also writes the .workout file. The reply includes the link as markdown, with the whole workout encoded in its URL.",
       inputSchema: unchecked(createInput),
       outputSchema: createOutput,
       annotations:
@@ -448,7 +448,7 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
       title: "Inspect a workout",
       description:
         local === undefined
-          ? "Decode a dotworkout link and describe the workout inside it, step by step. Takes the link create_workout returned, or one shared from the composer."
+          ? "Decode a dotworkout link and describe the workout inside it, step by step. Takes a link this server built or one shared from the composer."
           : "Decode a workout and describe it, step by step. Takes a dotworkout link, or the path to a .workout file.",
       inputSchema: z.object({
         source: z
