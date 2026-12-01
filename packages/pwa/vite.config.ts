@@ -37,8 +37,9 @@ export default defineConfig({
         // The privacy policy and terms are their own pages, not routes of the app:
         // without this the service worker answers them with the app's index.html.
         navigateFallbackDenylist: [/^\/privacy/, /^\/terms/],
-        // The link-preview card is for crawlers; the app never shows it.
-        globIgnores: ["og.png"],
+        // The link-preview card and the directory-listing images are for other sites;
+        // the app never shows them.
+        globIgnores: ["og.png", "wordmark.svg", "listing/**"],
       },
     }),
   ],
