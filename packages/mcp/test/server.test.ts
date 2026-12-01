@@ -113,6 +113,11 @@ describe("2026-07-28 clients", () => {
     ]);
     for (const tool of result["tools"]) {
       assert.ok(tool["title"], `${tool["name"]} has a title`);
+      assert.equal(
+        tool["annotations"]["title"],
+        tool["title"],
+        `${tool["name"]} repeats it in annotations`,
+      );
       assert.deepEqual(
         {
           readOnlyHint: tool["annotations"]["readOnlyHint"],

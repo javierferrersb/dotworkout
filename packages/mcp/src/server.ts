@@ -59,7 +59,10 @@ export interface ServerOptions {
 /** Nothing here changes between deploys often enough to refetch within the hour. */
 const STATIC: CacheHint = { ttlMs: 60 * 60 * 1000, cacheScope: "public" };
 
-/** Hosted tools only read and compute. Directories (ChatGPT's in particular) want every hint spelled out. */
+/**
+ * Hosted tools only read and compute. Directories (ChatGPT's in particular) want every hint spelled
+ * out, and Claude's reads the listing name from annotations.title, so each tool repeats its title there.
+ */
 const READ_ONLY = {
   readOnlyHint: true,
   destructiveHint: false,
@@ -247,7 +250,7 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
       title: "List activities",
       description:
         "Every activity that can be built, with the goals and alerts each one supports indoors and out. Read this before building a workout: support differs per activity and guessing produces files the Watch rejects.",
-      annotations: READ_ONLY,
+      annotations: { title: "List activities", ...READ_ONLY },
     },
     async () => text(ACTIVITIES.map(describeActivity).join("\n\n")),
   );
@@ -259,7 +262,7 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
       description:
         "Goals, alerts and caveats for one activity, from the compatibility matrix read off a real device.",
       inputSchema: z.object({ activity: z.enum(ACTIVITIES) }),
-      annotations: READ_ONLY,
+      annotations: { title: "Describe an activity", ...READ_ONLY },
     },
     async ({ activity }) => text(describeActivity(activity)),
   );
@@ -272,7 +275,7 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
         "Check a workout against what the activity supports, without building it. Returns every error and warning, each naming the step it is about. Unverified combinations warn rather than fail.",
       inputSchema: unchecked(workoutSchema),
       outputSchema: validateOutput,
-      annotations: READ_ONLY,
+      annotations: { title: "Validate a workout", ...READ_ONLY },
     },
     async (raw) => {
       // Parsed here rather than by the SDK, so a schema problem is one more
@@ -330,9 +333,10 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
       outputSchema: createOutput,
       annotations:
         local === undefined
-          ? READ_ONLY
+          ? { title: "Create a workout", ...READ_ONLY }
           : // Writing to outputPath replaces whatever file is already there.
             {
+              title: "Create a workout",
               readOnlyHint: false,
               destructiveHint: true,
               idempotentHint: true,
@@ -462,7 +466,7 @@ export async function buildServer(options: ServerOptions): Promise<McpServer> {
           ? {}
           : { path: z.string().optional().describe("deprecated: use source") }),
       }),
-      annotations: READ_ONLY,
+      annotations: { title: "Inspect a workout", ...READ_ONLY },
     },
     async (input) => {
       const { link, path } = input as typeof input & { path?: string };
