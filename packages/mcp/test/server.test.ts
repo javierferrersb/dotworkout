@@ -128,6 +128,14 @@ describe("2026-07-28 clients", () => {
         `${tool["name"]} spells out every hint`,
       );
     }
+    // Directory reviews reject descriptions that steer the model or point at other tools.
+    for (const tool of result["tools"]) {
+      assert.doesNotMatch(tool["description"], /\b(always|never|first|you must)\b/i, tool["name"]);
+      for (const other of names) {
+        if (other !== tool["name"])
+          assert.ok(!tool["description"].includes(other), `${tool["name"]} names ${other}`);
+      }
+    }
     assert.ok(result["ttlMs"] > 0);
     assert.equal(result["cacheScope"], "public");
   });
