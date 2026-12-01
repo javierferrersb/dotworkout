@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "description": "Build custom Apple Watch workouts from a description: intervals, repeats, warm-ups and cool-downs, with heart rate, pace, power and cadence targets checked against what the Watch supports. Returns a link that saves the workout to Fitness on the iPhone.",
   "author": {
-    "name": "Javier Ferrer Sánchez-Barcaiztegui",
+    "name": "Javier Ferrer SB",
     "url": "https://workout.javierferrersb.dev"
   },
   "homepage": "https://workout.javierferrersb.dev",
@@ -17,7 +17,7 @@
         "displayName": "Dot Workout",
         "shortDescription": "Apple Watch workouts on demand",
         "longDescription": "Dot Workout builds custom workouts for the Apple Watch Workout app. Describe the session in your own words, such as \"a Norwegian 4×4 in zone 4 with three minute jogs\" or \"8×50 freestyle on 1:00, then 4×100 on 2:00\", and ChatGPT turns it into a real .workout file.\n\nIt covers the 14 activities the Workout app offers custom workouts for, including running, cycling, swimming, rowing, HIIT, strength and yoga. Workouts can have warm-ups, cool-downs, repeated sets, rests, time and distance goals, and heart rate, pace, power and cadence alerts.\n\nChatGPT checks each plan against what the Watch actually supports for that activity, which was read off a real device, so it won't give you a power target on a swim or a distance goal on an indoor ride that the Watch would reject.\n\nWhen the workout is ready, ChatGPT gives you a link. Open it on your iPhone, tap Save the workout, and it lands in the Fitness app and syncs to your Watch, under Workout → Custom.\n\nNothing is stored. The workout travels inside the link, and the server keeps no data, accounts or history. No sign-in is needed.\n\nIt's for runners, cyclists, swimmers and anyone who trains with an Apple Watch and wants structured sessions without building them step by step in the Workout app. It needs an iPhone and an Apple Watch to save and run the workouts, and it can't change workouts already on the Watch.",
-        "developerName": "Javier Ferrer Sánchez-Barcaiztegui",
+        "developerName": "Javier Ferrer SB",
         "category": "Other",
         "capabilities": [
           "Build custom Apple Watch workouts from a description",
