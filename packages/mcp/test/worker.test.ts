@@ -66,7 +66,24 @@ describe("the Worker", () => {
   it("lets crawlers in through robots.txt", async () => {
     const robots = await worker.fetch(new Request("https://mcp.example/robots.txt"), env);
     assert.equal(robots.status, 200);
-    assert.match(await robots.text(), /Allow: \//);
+    const text = await robots.text();
+    assert.match(text, /Allow: \//);
+    assert.match(text, /Sitemap: https:\/\/mcp\.javierferrersb\.dev\/sitemap\.xml/);
+  });
+
+  it("lists its home page in sitemap.xml", async () => {
+    const sitemap = await worker.fetch(new Request("https://mcp.example/sitemap.xml"), env);
+    assert.equal(sitemap.status, 200);
+    assert.match(sitemap.headers.get("content-type") ?? "", /xml/);
+    assert.match(await sitemap.text(), /<loc>https:\/\/mcp\.javierferrersb\.dev\/<\/loc>/);
+  });
+
+  it("describes itself to link previews and search engines", async () => {
+    const page = await (await worker.fetch(new Request("https://mcp.example/"), env)).text();
+    assert.match(page, /<meta property="og:image" content="https:\/\/[^"]+og\.png">/);
+    const ld = page.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    assert.ok(ld, "has structured data");
+    assert.equal(JSON.parse(ld[1] ?? "{}")["@type"], "WebApplication");
   });
 
   it("answers ChatGPT's domain challenge with the bare token, once one is set", async () => {
