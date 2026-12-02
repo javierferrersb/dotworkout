@@ -68,6 +68,30 @@ const HOME = `<!doctype html>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="color-scheme" content="dark light">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dot Workout">
+<meta property="og:url" content="https://mcp.javierferrersb.dev/">
+<meta property="og:title" content="Dot Workout MCP server">
+<meta property="og:description" content="Ask Claude or ChatGPT for a workout and add it to your Apple Watch. A remote MCP server, no account needed.">
+<meta property="og:image" content="https://workout.javierferrersb.dev/og.png">
+<meta property="og:image:width" content="2400">
+<meta property="og:image:height" content="1260">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://workout.javierferrersb.dev/og.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Dot Workout MCP server",
+  "url": "https://mcp.javierferrersb.dev/",
+  "description": "A remote MCP server that lets Claude, ChatGPT and other AI assistants build custom Apple Watch workouts.",
+  "applicationCategory": "HealthApplication",
+  "operatingSystem": "Any",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+  "sameAs": ["https://github.com/javierferrersb/dotworkout", "https://claude.ai/directory/connectors/dotworkout"]
+}
+</script>
 <style>
 body{margin:0;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;background:#0d0d0e;color:#ededef}
 main{max-width:680px;margin:0 auto;padding:40px 24px 64px}
@@ -104,7 +128,18 @@ pre{background:#1c1c1f;padding:12px 14px;border-radius:10px;overflow-x:auto}
 </html>
 `;
 
-const ROBOTS = "User-agent: *\nAllow: /\n";
+const ROBOTS = "User-agent: *\nAllow: /\n\nSitemap: https://mcp.javierferrersb.dev/sitemap.xml\n";
+
+/** The one page a crawler should index here; /mcp is the endpoint, not a page. */
+const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://mcp.javierferrersb.dev/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>
+`;
 
 /** Icons change only with a deploy; a day keeps fetchers from asking on every visit. */
 function icon(path: string): Response | undefined {
@@ -130,6 +165,12 @@ export default {
       return token
         ? new Response(token, { headers: { "content-type": "text/plain; charset=utf-8" } })
         : new Response("Not found.", { status: 404 });
+    }
+
+    if (url.pathname === "/sitemap.xml") {
+      return new Response(SITEMAP, {
+        headers: { "content-type": "application/xml; charset=utf-8" },
+      });
     }
 
     if (url.pathname === "/robots.txt") {
