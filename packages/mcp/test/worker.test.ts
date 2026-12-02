@@ -56,6 +56,19 @@ describe("the Worker", () => {
     assert.match(page, /<link rel="apple-touch-icon" href="\/apple-touch-icon.png">/);
   });
 
+  it("gives crawlers a page with a title, a description and the connector address", async () => {
+    const page = await (await worker.fetch(new Request("https://mcp.example/"), env)).text();
+    assert.match(page, /<title>[^<]+Apple Watch[^<]+<\/title>/);
+    assert.match(page, /<meta name="description" content="[^"]{60,}">/);
+    assert.match(page, /https:\/\/mcp\.javierferrersb\.dev\/mcp/);
+  });
+
+  it("lets crawlers in through robots.txt", async () => {
+    const robots = await worker.fetch(new Request("https://mcp.example/robots.txt"), env);
+    assert.equal(robots.status, 200);
+    assert.match(await robots.text(), /Allow: \//);
+  });
+
   it("answers ChatGPT's domain challenge with the bare token, once one is set", async () => {
     const path = "https://mcp.example/.well-known/openai-apps-challenge";
     assert.equal((await worker.fetch(new Request(path), env)).status, 404);

@@ -50,33 +50,61 @@ function withCors(response: Response): Response {
   });
 }
 
-const HOME_TEXT = `dotworkout MCP server
-
-Builds custom Apple Watch workouts. This is an MCP endpoint, not a web page:
-add https://mcp.javierferrersb.dev/mcp to Claude, ChatGPT or any MCP client as
-a remote connector. No account needed.
-
-More: https://github.com/javierferrersb/dotworkout/tree/main/packages/mcp
-`;
-
 /**
- * The same note as a page, so that it can name its icons: connector
- * directories and favicon services read this host's page and /favicon.ico,
- * not the icons in serverInfo.
+ * What a browser, a crawler or a connector directory sees here. A real page
+ * rather than a note, because Google's favicon service (which Claude uses for
+ * connector icons) only knows hosts it has indexed, and it does not index a
+ * few lines of plain text.
  */
 const HOME = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>dotworkout MCP server</title>
+<title>Dot Workout MCP server: custom Apple Watch workouts for Claude and ChatGPT</title>
+<meta name="description" content="A remote MCP server that lets Claude, ChatGPT and other AI assistants build custom Apple Watch workouts: intervals, repeats, and heart rate, pace, power and cadence targets. No account needed.">
+<link rel="canonical" href="https://mcp.javierferrersb.dev/">
 <link rel="icon" href="/favicon.ico" sizes="32x32 48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="color-scheme" content="dark light">
+<style>
+body{margin:0;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;background:#0d0d0e;color:#ededef}
+main{max-width:680px;margin:0 auto;padding:40px 24px 64px}
+h1{font-size:30px;line-height:1.2;margin:16px 0 8px}h2{font-size:20px;margin:32px 0 8px}
+a{color:#5aa8ff}p,li{color:#c8c8cc}code{background:#1c1c1f;padding:2px 6px;border-radius:6px;font-size:15px}
+pre{background:#1c1c1f;padding:12px 14px;border-radius:10px;overflow-x:auto}
+@media (prefers-color-scheme:light){body{background:#fafaf9;color:#151514}p,li{color:#3d3d3a}a{color:#0a5fd0}code,pre{background:#efefec}}
+</style>
 </head>
-<body><pre>${HOME_TEXT}</pre></body>
+<body>
+<main>
+<img src="/favicon.svg" alt="" width="48" height="48">
+<h1>Dot Workout MCP server</h1>
+<p>Build custom workouts for the Apple Watch from a description. Ask Claude or ChatGPT for “a Norwegian 4×4 in zone 4” or “8×50 freestyle on 1:00” and get a link that saves the workout to the Fitness app on your iPhone, which sends it to your Watch.</p>
+<p>It covers the 14 activities the Workout app offers custom workouts for, with warm-ups, cool-downs, repeats, and heart rate, pace, power and cadence alerts, each checked against what the Watch accepts.</p>
+
+<h2>Add it as a remote connector</h2>
+<p>This address is an MCP endpoint, not a website. Add it to any MCP client as a remote connector. No account or sign-in is needed:</p>
+<pre><code>https://mcp.javierferrersb.dev/mcp</code></pre>
+<ul>
+<li><strong>Claude:</strong> add <a href="https://claude.ai/directory/connectors/dotworkout">Dot Workout from the connector directory</a>.</li>
+<li><strong>ChatGPT:</strong> Settings → Apps → Advanced → Developer mode, then create an app with the address above.</li>
+<li><strong>Claude Code:</strong> <code>claude mcp add --transport http -s user dotworkout https://mcp.javierferrersb.dev/mcp</code></li>
+</ul>
+
+<h2>More</h2>
+<ul>
+<li><a href="https://workout.javierferrersb.dev">Build a workout by hand in the browser</a></li>
+<li><a href="https://github.com/javierferrersb/dotworkout">Source code and documentation on GitHub</a></li>
+<li><a href="https://workout.javierferrersb.dev/privacy">Privacy policy</a> · <a href="https://workout.javierferrersb.dev/terms">Terms of use</a></li>
+</ul>
+</main>
+</body>
 </html>
 `;
+
+const ROBOTS = "User-agent: *\nAllow: /\n";
 
 /** Icons change only with a deploy; a day keeps fetchers from asking on every visit. */
 function icon(path: string): Response | undefined {
@@ -102,6 +130,10 @@ export default {
       return token
         ? new Response(token, { headers: { "content-type": "text/plain; charset=utf-8" } })
         : new Response("Not found.", { status: 404 });
+    }
+
+    if (url.pathname === "/robots.txt") {
+      return new Response(ROBOTS, { headers: { "content-type": "text/plain; charset=utf-8" } });
     }
 
     if (url.pathname === "/" && request.method === "GET") {
