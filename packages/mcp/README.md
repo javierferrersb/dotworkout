@@ -153,9 +153,12 @@ the server at a URL instead. One is already running:
 https://mcp.javierferrersb.dev/mcp
 ```
 
-Paste that into Claude's custom connector settings, or ChatGPT's Settings →
-Apps → Advanced → Developer mode. There is nothing to install and no account to
-make. It stores nothing, so there is nothing to sign in to.
+In Claude and ChatGPT it is one click from their directories:
+[Claude's connector directory](https://claude.ai/directory/connectors/dotworkout)
+and the [ChatGPT plugin](https://chatgpt.com/plugins/plugin_asdk_app_6b0f44ceefa08191945d7630c06b2a52).
+Any other client can take the address directly, as a custom connector. There is
+nothing to install and no account to make. It stores nothing, so there is nothing
+to sign in to.
 
 To run your own instead, deploy it to your own Cloudflare account:
 

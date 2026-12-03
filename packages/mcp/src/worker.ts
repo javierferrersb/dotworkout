@@ -89,7 +89,7 @@ const HOME = `<!doctype html>
   "operatingSystem": "Any",
   "isAccessibleForFree": true,
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
-  "sameAs": ["https://github.com/javierferrersb/dotworkout", "https://claude.ai/directory/connectors/dotworkout"]
+  "sameAs": ["https://github.com/javierferrersb/dotworkout", "https://claude.ai/directory/connectors/dotworkout", "https://chatgpt.com/plugins/plugin_asdk_app_6b0f44ceefa08191945d7630c06b2a52", "https://youtu.be/GenM_ACaK68"]
 }
 </script>
 <style>
@@ -113,12 +113,13 @@ pre{background:#1c1c1f;padding:12px 14px;border-radius:10px;overflow-x:auto}
 <pre><code>https://mcp.javierferrersb.dev/mcp</code></pre>
 <ul>
 <li><strong>Claude:</strong> add <a href="https://claude.ai/directory/connectors/dotworkout">Dot Workout from the connector directory</a>.</li>
-<li><strong>ChatGPT:</strong> Settings → Apps → Advanced → Developer mode, then create an app with the address above.</li>
+<li><strong>ChatGPT:</strong> install <a href="https://chatgpt.com/plugins/plugin_asdk_app_6b0f44ceefa08191945d7630c06b2a52">the Dot Workout plugin</a>.</li>
 <li><strong>Claude Code:</strong> <code>claude mcp add --transport http -s user dotworkout https://mcp.javierferrersb.dev/mcp</code></li>
 </ul>
 
 <h2>More</h2>
 <ul>
+<li><a href="https://youtu.be/GenM_ACaK68">Watch the demo</a> (21 seconds)</li>
 <li><a href="https://workout.javierferrersb.dev">Build a workout by hand in the browser</a></li>
 <li><a href="https://github.com/javierferrersb/dotworkout">Source code and documentation on GitHub</a></li>
 <li><a href="https://workout.javierferrersb.dev/privacy">Privacy policy</a> · <a href="https://workout.javierferrersb.dev/terms">Terms of use</a></li>
