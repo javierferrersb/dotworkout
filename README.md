@@ -17,11 +17,17 @@ Watch workouts. Describe the session in plain language and get back a
   <a href="docs/demo/demo.mp4"><img src="docs/demo/demo.gif" width="300" alt="On an iPhone: asking Claude for a Norwegian 4×4 with dotworkout, tapping Open the workout, and adding it to the Apple Watch from Fitness" /></a>
 </p>
 
+<p align="center"><a href="https://youtu.be/GenM_ACaK68">Watch the demo on YouTube</a></p>
+
 Rather build it yourself? The same workouts can be made by hand in the
 [browser app](#build-one-by-hand-in-the-browser) at
 <https://workout.javierferrersb.dev>.
 
 ## Connect it
+
+**From the directories**, in one click: add Dot Workout from
+[Claude's connector directory](https://claude.ai/directory/connectors/dotworkout) or install the
+[ChatGPT plugin](https://chatgpt.com/plugins/plugin_asdk_app_6b0f44ceefa08191945d7630c06b2a52).
 
 **Hosted**, for anything that cannot run a process — a phone, ChatGPT, or Claude
 in a browser. Add this as a custom connector; there is nothing to install and no
@@ -31,8 +37,8 @@ account to make:
 https://mcp.javierferrersb.dev/mcp
 ```
 
-In Claude that is Settings → Connectors → Add custom connector. In ChatGPT it is
-Settings → Apps → Advanced → Developer mode.
+Any other MCP client can use the same address. In Claude it also works as
+Settings → Connectors → Add custom connector.
 
 **Local**, for [Claude Code](https://claude.com/claude-code) and other clients
 that can spawn one. `npx` fetches it on first run:
