@@ -10,9 +10,7 @@ Build custom Apple Watch workouts by describing them to Claude or ChatGPT:
 intervals, repeats, and heart rate, pace, power or cadence targets, saved
 straight to your Watch.
 
-<p align="center">
-  <a href="docs/demo/demo.mp4"><img src="docs/demo/demo.gif" width="300" alt="On an iPhone: asking Claude for a Norwegian 4×4 with dotworkout, tapping Open the workout, and adding it to the Apple Watch from Fitness" /></a>
-</p>
+https://github.com/user-attachments/assets/f71d8384-3900-48d7-98d4-1f5699940da6
 
 <p align="center"><a href="https://youtu.be/GenM_ACaK68">Watch the demo on YouTube</a></p>
 
