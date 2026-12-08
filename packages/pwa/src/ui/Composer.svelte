@@ -20,6 +20,7 @@
   import Menu from "./Menu.svelte";
   import { modals } from "./modal.svelte.js";
   import { move, ms } from "./motion.js";
+  import { isDesktop } from "./platform.js";
   import { toasts } from "./toast.svelte.js";
 
   interface Props {
@@ -77,7 +78,10 @@
               ]
             : []),
           ...(session.canUndo ? [{ key: keys.undo, what: t("legend.undo") }] : []),
-          ...(count > 0 ? [{ key: keys.save, what: t("legend.download") }] : []),
+          // On a computer the shortcut opens Scan to phone, the main action there.
+          ...(count > 0
+            ? [{ key: keys.save, what: t(isDesktop ? "legend.scan" : "legend.download") }]
+            : []),
         ],
   );
 
@@ -134,7 +138,7 @@
 
     if (meta && key === "s") {
       event.preventDefault();
-      exporter?.save();
+      exporter?.primary();
       return;
     }
     // Inside a field the browser's own undo belongs to the text.
