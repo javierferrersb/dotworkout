@@ -157,7 +157,9 @@
               <!-- Only an iPhone puts a workout on the Watch. -->
               <p>{t("handoff.toPhone")}</p>
             {:else if !isIos}
-              <p>{t("install.toPhone")}</p>
+              <!-- An Android phone has no Share menu here and no QR code to
+                   show, so the way on is the same link, opened on the iPhone. -->
+              <p>{t("handoff.toIphone")}</p>
             {/if}
             <SaveGuide sections={isIosSafari ? ["safari", "watch"] : ["watch"]} />
           </div>

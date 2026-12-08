@@ -27,6 +27,4 @@ export const isIosSafari =
  * moves a shared workout over to the iPhone that puts it on the Watch.
  */
 export const isDesktop =
-  !isIos &&
-  typeof navigator !== "undefined" &&
-  !/android|mobile/i.test(navigator.userAgent);
+  !isIos && typeof navigator !== "undefined" && !/android|mobile/i.test(navigator.userAgent);

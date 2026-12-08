@@ -268,6 +268,7 @@ const en = {
   "handoff.scanBody":
     "Point your iPhone’s camera at the code and open the link. Then follow these steps.",
   "handoff.toPhone": "Only an iPhone puts it on the Watch. Use Scan to phone to send it there.",
+  "handoff.toIphone": "Only an iPhone puts it on the Watch. Open this same link on your iPhone.",
 
   "resume.text": "Picked up where you left off.",
   "resume.ok": "Got it",
@@ -575,6 +576,7 @@ const es: Record<MessageKey, string> = {
     "Apunta la cámara del iPhone al código y abre el enlace. Después sigue estos pasos.",
   "handoff.toPhone":
     "Solo el iPhone lo pasa al reloj. Usa «Escanear en el móvil» para enviarlo allí.",
+  "handoff.toIphone": "Solo el iPhone lo pasa al reloj. Abre este mismo enlace en el iPhone.",
 
   "resume.text": "Retomamos donde lo dejaste.",
   "resume.ok": "Entendido",
