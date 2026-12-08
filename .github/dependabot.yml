@@ -1,0 +1,24 @@
+# Dependabot opens a pull request for each update below, and the
+# dependabot-auto-merge workflow merges it once every check on it passes.
+# Security updates are switched on in the repository settings and need no
+# entry here.
+version: 2
+updates:
+  # The root lockfile covers every workspace package.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Minor and patch updates arrive as one pull request a week; each major
+    # update gets its own, so a breaking one fails alone.
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]

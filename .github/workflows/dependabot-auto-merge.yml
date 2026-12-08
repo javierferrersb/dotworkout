@@ -1,0 +1,64 @@
+name: Dependabot auto-merge
+
+# Merges a Dependabot pull request once every check on it has passed, the
+# Vercel ones included. GitHub's own auto-merge waits only for the checks the
+# ruleset requires, which here is just "test".
+on:
+  pull_request:
+
+# A newer push to the same pull request replaces the run waiting on the old one.
+concurrency:
+  group: dependabot-auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  auto-merge:
+    # Only Dependabot's own pull requests. Nothing here checks out or runs the
+    # pull request's code: the job only reads its checks and merges it.
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # A Dependabot-triggered run gets a read-only token unless it asks for more.
+    permissions:
+      contents: write
+      pull-requests: write
+      checks: read
+      statuses: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_URL: ${{ github.event.pull_request.html_url }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      # This job is a check on the pull request too, so it leaves itself out.
+      SELF: auto-merge
+    steps:
+      - name: Wait for every other check to pass
+        run: |
+          # Two clean reads in a row, 30 seconds apart, so a check that
+          # registers late (Vercel) is not missed.
+          clean=0
+          while true; do
+            checks=$(gh pr checks "$PR_URL" --json name,bucket \
+              --jq "[.[] | select(.name != \"$SELF\")]" || true)
+            failed=$(jq '[.[] | select(.bucket == "fail" or .bucket == "cancel")]' <<<"$checks")
+            if [ "$(jq length <<<"$failed")" -gt 0 ]; then
+              echo "::error::Not merging: these checks failed:"
+              jq -r '.[].name' <<<"$failed"
+              exit 1
+            fi
+            pending=$(jq '[.[] | select(.bucket == "pending")] | length' <<<"$checks")
+            has_test=$(jq '[.[] | select(.name == "test")] | length' <<<"$checks")
+            if [ "$has_test" -gt 0 ] && [ "$pending" -eq 0 ]; then
+              clean=$((clean + 1))
+              [ "$clean" -ge 2 ] && break
+            else
+              clean=0
+            fi
+            sleep 30
+          done
+          echo "Every check passed:"
+          jq -r '.[] | "\(.name): \(.bucket)"' <<<"$checks"
+
+      - name: Merge
+        # Only the commit whose checks were read: if Dependabot pushed again
+        # meanwhile, the run for that push merges it instead.
+        run: gh pr merge "$PR_URL" --squash --match-head-commit "$HEAD_SHA"
