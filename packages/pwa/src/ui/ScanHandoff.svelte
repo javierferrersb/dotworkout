@@ -21,7 +21,7 @@
 
 <!-- Scrolls when the sheet is taller than the window; "safe" keeps the top reachable. -->
 <div class="scrim">
-  <button class="dismiss" onclick={onclose} aria-label="Close"></button>
+  <button class="dismiss" onclick={onclose} aria-label={t("send.close")}></button>
 
   <div
     class="sheet"

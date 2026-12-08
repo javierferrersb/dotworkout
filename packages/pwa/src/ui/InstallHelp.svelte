@@ -46,7 +46,7 @@
      the download that press starts on iOS cancels any picture still loading,
      so the guide's screens have to be in by then. -->
 <div class="scrim" hidden={!open} bind:this={scrim}>
-  <button class="dismiss" onclick={() => onclose(suppress)} aria-label="Close"></button>
+  <button class="dismiss" onclick={() => onclose(suppress)} aria-label={t("send.close")}></button>
 
   <div
     class="sheet"

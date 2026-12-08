@@ -13,6 +13,7 @@
   import Composer from "./ui/Composer.svelte";
   import SaveGuide from "./ui/SaveGuide.svelte";
   import { watchModality } from "./ui/modality.js";
+  import { handoffLayout } from "./ui/handoffLayout.js";
   import { isDesktop, isIos, isIosSafari } from "./ui/platform.js";
   import ScanHandoff from "./ui/ScanHandoff.svelte";
   import Welcome from "./ui/Welcome.svelte";
@@ -29,6 +30,7 @@
   // link itself carries the workout, so the code is just the page's address.
   let scanning = $state(false);
   let sharedLink = $state(location.href);
+  const layout = handoffLayout({ isDesktop, isIos, isIosSafari });
 
   if (arrivedWithWorkout === undefined) {
     const saved = loadSession();
@@ -129,9 +131,7 @@
           <h1>{inbound.title}</h1>
           {#if handoff === "idle"}
             <p>{t("handoff.body")}</p>
-            {#if isDesktop}
-              <!-- A computer can't put it on the Watch, so passing it to the
-                   iPhone comes first and saving here second. -->
+            {#if layout.scan}
               <button class="scan" onclick={() => (scanning = true)}>
                 <QrIcon size={16} strokeWidth={2} />
                 {t("handoff.scan")}
@@ -153,18 +153,13 @@
                starts on iOS cancels any picture still loading, so the guide's
                screens have to be in by then. -->
           <div class="guide" hidden={handoff === "idle"}>
-            {#if isDesktop}
-              <!-- Only an iPhone puts a workout on the Watch. -->
-              <p>{t("handoff.toPhone")}</p>
-            {:else if !isIos}
-              <!-- An Android phone has no Share menu here and no QR code to
-                   show, so the way on is the same link, opened on the iPhone. -->
-              <p>{t("handoff.toIphone")}</p>
+            {#if layout.note !== undefined}
+              <p>{t(layout.note)}</p>
             {/if}
-            <SaveGuide sections={isIosSafari ? ["safari", "watch"] : ["watch"]} />
+            <SaveGuide sections={layout.guide} />
           </div>
           {#if handoff !== "idle"}
-            {#if isDesktop}
+            {#if layout.scan}
               <button class="scan" onclick={() => (scanning = true)}>
                 <QrIcon size={16} strokeWidth={2} />
                 {t("handoff.scan")}
@@ -180,10 +175,13 @@
               </button>
             {/if}
           {/if}
-          <!-- On a phone it is a quiet link, so Save is the one obvious action;
-               it stays, as the only way from a shared link to the builder. -->
-          <button class:ghost={isDesktop} class:link={!isDesktop} onclick={leaveInbound}>
-            <PencilLine size={isDesktop ? 16 : 14} strokeWidth={2} />
+          <!-- It stays on every device, as the only way from a shared link to the builder. -->
+          <button
+            class:ghost={layout.mine === "ghost"}
+            class:link={layout.mine === "link"}
+            onclick={leaveInbound}
+          >
+            <PencilLine size={layout.mine === "ghost" ? 16 : 14} strokeWidth={2} />
             {t("handoff.mine")}
           </button>
         </div>

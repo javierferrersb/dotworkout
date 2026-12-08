@@ -12,6 +12,8 @@
       return undefined;
     }
   });
+  // A phone can't open a link to this computer's own dev server, whatever it scans.
+  let unreachable = $derived(/^https?:\/\/(localhost|127\.0\.0\.1)/.test(text));
 </script>
 
 {#if matrix}
@@ -26,6 +28,13 @@
   <p class="alert">
     <TriangleAlert size={16} />
     <span>{t("send.tooBig")}</span>
+  </p>
+{/if}
+
+{#if unreachable}
+  <p class="alert">
+    <TriangleAlert size={16} />
+    <span>{t("send.localhost")}</span>
   </p>
 {/if}
 

@@ -220,6 +220,7 @@ const en = {
   "send.copy": "Copy link",
   "send.copied": "Link copied",
   "send.done": "Done",
+  "send.close": "Close",
 
   "install.heading": "Getting it onto your Watch",
   "install.files":
@@ -526,6 +527,7 @@ const es: Record<MessageKey, string> = {
   "send.copy": "Copiar enlace",
   "send.copied": "Enlace copiado",
   "send.done": "Listo",
+  "send.close": "Cerrar",
 
   "install.heading": "Cómo llevarlo al reloj",
   "install.files":
