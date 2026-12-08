@@ -158,6 +158,7 @@ const en = {
   "builder.undo": "Undo",
   "builder.share": "Share",
   "builder.whatsapp": "Send on WhatsApp",
+  "builder.more": "More",
 
   "field.kind": "Type",
   "field.goal": "Goal",
@@ -201,6 +202,7 @@ const en = {
   "legend.next": "next field",
   "legend.undo": "undo",
   "legend.download": "download",
+  "legend.scan": "scan to phone",
 
   "unit.bpm": "bpm",
   "unit.spm": "spm",
@@ -214,7 +216,6 @@ const en = {
   "rail.saved": "Saved {file}",
 
   "send.heading": "Scan with your phone",
-  "send.body": "The workout travels inside the link. Nothing is uploaded.",
   "send.tooBig": "This workout is too long for a QR code. Copy the link instead.",
   "send.localhost": "Your phone can’t reach localhost. This works once the app is deployed.",
   "send.copy": "Copy link",
@@ -464,6 +465,7 @@ const es: Record<MessageKey, string> = {
   "builder.undo": "Deshacer",
   "builder.share": "Compartir",
   "builder.whatsapp": "Enviar por WhatsApp",
+  "builder.more": "Más",
 
   "field.kind": "Tipo",
   "field.goal": "Objetivo",
@@ -507,6 +509,7 @@ const es: Record<MessageKey, string> = {
   "legend.next": "siguiente campo",
   "legend.undo": "deshacer",
   "legend.download": "descargar",
+  "legend.scan": "escanear en el móvil",
 
   "unit.bpm": "ppm",
   "unit.spm": "ppm",
@@ -520,7 +523,6 @@ const es: Record<MessageKey, string> = {
   "rail.saved": "Guardado {file}",
 
   "send.heading": "Escanea con el móvil",
-  "send.body": "El entrenamiento viaja dentro del enlace. No se sube nada.",
   "send.tooBig": "Este entrenamiento es demasiado largo para un código QR. Copia el enlace.",
   "send.localhost":
     "Tu móvil no puede acceder a localhost. Esto funciona cuando la app esté desplegada.",

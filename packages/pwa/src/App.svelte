@@ -15,7 +15,7 @@
   import { watchModality } from "./ui/modality.js";
   import { handoffLayout } from "./ui/handoffLayout.js";
   import { isDesktop, isIos, isIosSafari } from "./ui/platform.js";
-  import ScanHandoff from "./ui/ScanHandoff.svelte";
+  import ScanDialog from "./ui/ScanDialog.svelte";
   import Welcome from "./ui/Welcome.svelte";
 
   const flow = new AppFlow();
@@ -188,7 +188,7 @@
       </div>
     </div>
     {#if scanning}
-      <ScanHandoff link={sharedLink} onclose={() => (scanning = false)} />
+      <ScanDialog link={sharedLink} onclose={() => (scanning = false)} />
     {/if}
   {:else if flow.stage === "welcome"}
     <div class="screen" out:fade={{ duration: 120 }}>

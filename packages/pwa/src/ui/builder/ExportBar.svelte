@@ -1,19 +1,19 @@
 <script lang="ts">
   import { tick } from "svelte";
   import { fly } from "svelte/transition";
-  import { ChevronDown, Download, MessageCircle, QrCode } from "@lucide/svelte";
+  import { ChevronDown, Download, Ellipsis, MessageCircle, QrCode } from "@lucide/svelte";
   import type { CompositionSession } from "../../application/compositionSession.svelte.js";
-  import { whatsappLink, type ShareRoute } from "../../application/share.js";
+  import { whatsappLink, workoutLink, type ShareRoute } from "../../application/share.js";
   import { download } from "../../application/workoutFile.js";
   import { stepMeasure } from "../../i18n/format.js";
   import { keys } from "../../i18n/keys.svelte.js";
   import { t } from "../../i18n/locale.svelte.js";
   import InstallHelp from "../InstallHelp.svelte";
   import Kbd from "../Kbd.svelte";
-  import SendPanel from "../SendPanel.svelte";
   import { menuKeydown } from "../menuKeys.js";
   import { ms } from "../motion.js";
-  import { isIos, isIphone } from "../platform.js";
+  import { isDesktop, isIos, isIphone } from "../platform.js";
+  import ScanDialog from "../ScanDialog.svelte";
   import { toasts } from "../toast.svelte.js";
 
   const HELP_KEY = "dotworkout.installHelpSeen";
@@ -33,6 +33,51 @@
   // nobody else loads its screenshots on every visit.
   let helpMounted = $state(isIos && !helpTurnedOff());
   let root = $state<HTMLDivElement | undefined>(undefined);
+  // A hidden copy of the full desktop row, so its width is known even while
+  // the row is folded into the menu.
+  let measure = $state<HTMLDivElement | undefined>(undefined);
+  /** On a computer: whether the full row lacks room, so WhatsApp and Download fold into More. */
+  let folded = $state(false);
+
+  $effect(() => {
+    if (!isDesktop || root === undefined || measure === undefined) return;
+    const bar = root;
+    const row = measure;
+    const nav = bar.parentElement;
+    if (nav === null) return;
+    const fit = () => (folded = row.offsetWidth > roomFor(bar, nav));
+    const watcher = new ResizeObserver(fit);
+    watcher.observe(nav);
+    watcher.observe(row);
+    fit();
+    return () => watcher.disconnect();
+  });
+
+  /**
+   * The width the row may take: the whole bar when it is pinned to the bottom
+   * of a narrow window, else what the top bar's other items leave free.
+   */
+  function roomFor(bar: HTMLElement, nav: HTMLElement): number {
+    const own = getComputedStyle(bar);
+    if (own.position === "fixed") {
+      return bar.clientWidth - parseFloat(own.paddingLeft) - parseFloat(own.paddingRight);
+    }
+    const style = getComputedStyle(nav);
+    const items = [...nav.children].filter(
+      (item) => !["absolute", "fixed"].includes(getComputedStyle(item).position),
+    );
+    const others = items
+      .filter((item) => item !== bar && !item.classList.contains("grow"))
+      .reduce((sum, item) => sum + item.getBoundingClientRect().width, 0);
+    const gaps = (parseFloat(style.columnGap) || 0) * (items.length - 1);
+    return (
+      nav.clientWidth -
+      parseFloat(style.paddingLeft) -
+      parseFloat(style.paddingRight) -
+      others -
+      gaps
+    );
+  }
 
   let empty = $derived(session.steps.length === 0);
 
@@ -78,7 +123,18 @@
     }
   }
 
-  export function save() {
+  /** The main action, for Ctrl+S: Scan to phone on a computer, else Download. */
+  export function primary() {
+    if (isDesktop) {
+      menu = false;
+      scan();
+    } else {
+      save();
+    }
+  }
+
+  function save() {
+    menu = false;
     if (!ready()) return;
     toasts.show(t("rail.saved", { file: download(session.workout) }), "success");
     offerHelp("download");
@@ -117,58 +173,137 @@
 
 <svelte:window onclick={away} />
 
-<div class="export" bind:this={root}>
-  <div class="share">
-    <button
-      bind:this={shareButton}
-      type="button"
-      class="secondary"
-      aria-haspopup="menu"
-      aria-expanded={menu}
-      disabled={empty}
-      onclick={() => (menu ? closeShare(false) : openShare())}
-      onkeydown={(event) => {
-        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-          event.preventDefault();
-          openShare();
-        }
-      }}
-    >
-      {t("builder.share")}
-      <ChevronDown size={14} strokeWidth={2} />
-    </button>
-    {#if menu}
-      <div
-        class="popover"
-        role="menu"
-        tabindex="-1"
-        transition:fly={{ y: -4, duration: ms(140) }}
-        onkeydown={(event) => menuKeydown(event, shareItems, closeShare)}
-      >
-        <button bind:this={shareItems[0]} type="button" role="menuitem" onclick={whatsapp}>
-          <MessageCircle size={15} strokeWidth={2} />
-          {t("builder.whatsapp")}
+{#snippet whatsappLabel()}
+  <MessageCircle size={15} strokeWidth={2} />
+  {t("builder.whatsapp")}
+{/snippet}
+
+<!-- The Ctrl+S label goes on whichever action is the main one. -->
+{#snippet downloadLabel(shortcut: boolean)}
+  <Download size={15} strokeWidth={2} />
+  {t("rail.download")}
+  {#if shortcut}
+    <span class="shortcut"><Kbd label={keys.save} tone="onAccent" /></span>
+  {/if}
+{/snippet}
+
+{#snippet scanLabel(shortcut: boolean)}
+  <QrCode size={15} strokeWidth={2} />
+  {t("rail.scan")}
+  {#if shortcut}
+    <span class="shortcut"><Kbd label={keys.save} tone="onAccent" /></span>
+  {/if}
+{/snippet}
+
+{#if isDesktop}
+  <!-- A computer can't put the workout on the Watch, so passing it to the
+       iPhone is the main action here, and every action shows while it fits. -->
+  <div class="export" bind:this={root}>
+    {#if folded}
+      <div class="share">
+        <button
+          bind:this={shareButton}
+          type="button"
+          class="secondary more"
+          aria-label={t("builder.more")}
+          aria-haspopup="menu"
+          aria-expanded={menu}
+          disabled={empty}
+          onclick={() => (menu ? closeShare(false) : openShare())}
+          onkeydown={(event) => {
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+              event.preventDefault();
+              openShare();
+            }
+          }}
+        >
+          <Ellipsis size={16} strokeWidth={2} />
         </button>
-        <!-- The QR code carries the workout to the phone; on that phone it has nowhere to go. -->
-        {#if !isIphone}
-          <button bind:this={shareItems[1]} type="button" role="menuitem" onclick={scan}>
-            <QrCode size={15} strokeWidth={2} />
-            {t("rail.scan")}
-          </button>
+        {#if menu}
+          <div
+            class="popover"
+            role="menu"
+            tabindex="-1"
+            transition:fly={{ y: -4, duration: ms(140) }}
+            onkeydown={(event) => menuKeydown(event, shareItems, closeShare)}
+          >
+            <button bind:this={shareItems[0]} type="button" role="menuitem" onclick={whatsapp}>
+              {@render whatsappLabel()}
+            </button>
+            <button bind:this={shareItems[1]} type="button" role="menuitem" onclick={save}>
+              {@render downloadLabel(false)}
+            </button>
+          </div>
         {/if}
       </div>
+    {:else}
+      <button type="button" class="secondary" disabled={empty} onclick={whatsapp}>
+        {@render whatsappLabel()}
+      </button>
+      <button type="button" class="secondary" disabled={empty} onclick={save}>
+        {@render downloadLabel(false)}
+      </button>
     {/if}
-  </div>
+    <button type="button" class="primary" disabled={empty} onclick={scan}>
+      {@render scanLabel(true)}
+    </button>
 
-  <button type="button" class="primary" disabled={empty} onclick={save}>
-    <Download size={15} strokeWidth={2} />
-    {t("rail.download")}
-    <span class="shortcut"><Kbd label={keys.save} tone="onAccent" /></span>
-  </button>
-</div>
+    <div class="measure" bind:this={measure} aria-hidden="true" inert>
+      <span class="secondary">{@render whatsappLabel()}</span>
+      <span class="secondary">{@render downloadLabel(false)}</span>
+      <span class="primary">{@render scanLabel(true)}</span>
+    </div>
+  </div>
+{:else}
+  <div class="export" bind:this={root}>
+    <div class="share">
+      <button
+        bind:this={shareButton}
+        type="button"
+        class="secondary"
+        aria-haspopup="menu"
+        aria-expanded={menu}
+        disabled={empty}
+        onclick={() => (menu ? closeShare(false) : openShare())}
+        onkeydown={(event) => {
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            openShare();
+          }
+        }}
+      >
+        {t("builder.share")}
+        <ChevronDown size={14} strokeWidth={2} />
+      </button>
+      {#if menu}
+        <div
+          class="popover"
+          role="menu"
+          tabindex="-1"
+          transition:fly={{ y: -4, duration: ms(140) }}
+          onkeydown={(event) => menuKeydown(event, shareItems, closeShare)}
+        >
+          <button bind:this={shareItems[0]} type="button" role="menuitem" onclick={whatsapp}>
+            {@render whatsappLabel()}
+          </button>
+          <!-- The QR code carries the workout to the phone; on that phone it has nowhere to go. -->
+          {#if !isIphone}
+            <button bind:this={shareItems[1]} type="button" role="menuitem" onclick={scan}>
+              {@render scanLabel(false)}
+            </button>
+          {/if}
+        </div>
+      {/if}
+    </div>
+
+    <button type="button" class="primary" disabled={empty} onclick={save}>
+      {@render downloadLabel(true)}
+    </button>
+  </div>
+{/if}
 
 {#if sending}
-  <SendPanel draft={session.workout} onclose={() => (sending = false)} />
+  <ScanDialog link={workoutLink(session.workout)} copy onclose={() => (sending = false)} />
 {/if}
 {#if helpMounted}
   <InstallHelp open={helping !== undefined} source={helping ?? "download"} onclose={closeHelp} />
@@ -181,8 +316,35 @@
     gap: 8px;
   }
 
+  .export {
+    position: relative;
+  }
+
   .share {
     position: relative;
+  }
+
+  .more {
+    width: 32px;
+    padding: 0;
+  }
+
+  /* Laid out like the real row, but out of sight and out of the flow. It
+     grows leftward from the bar's right edge, so it never sticks out past the
+     window and makes the page wider. */
+  .measure {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    gap: 8px;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* Natural widths only: the phone layout below stretches the real buttons. */
+  .measure > span {
+    flex: none;
   }
 
   .primary,
