@@ -37,7 +37,9 @@ class ModalStack {
     };
 
     dialog?.addEventListener("keydown", trap);
-    dialog?.focus();
+    // Without preventScroll the browser scrolls a dialog taller than the
+    // window into view as it takes focus, so it opens part-way down.
+    dialog?.focus({ preventScroll: true });
 
     return () => {
       dialog?.removeEventListener("keydown", trap);
