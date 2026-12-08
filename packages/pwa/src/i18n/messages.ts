@@ -220,6 +220,7 @@ const en = {
   "send.copy": "Copy link",
   "send.copied": "Link copied",
   "send.done": "Done",
+  "send.close": "Close",
 
   "install.heading": "Getting it onto your Watch",
   "install.files":
@@ -264,6 +265,11 @@ const en = {
   "handoff.again": "Save it again",
   "handoff.saved": "Saved to your downloads. Open it from there and the Fitness app takes over.",
   "handoff.mine": "Build my own instead",
+  "handoff.scan": "Scan to phone",
+  "handoff.scanBody":
+    "Point your iPhone’s camera at the code and open the link. Then follow these steps.",
+  "handoff.toPhone": "Only an iPhone puts it on the Watch. Use Scan to phone to send it there.",
+  "handoff.toIphone": "Only an iPhone puts it on the Watch. Open this same link on your iPhone.",
 
   "resume.text": "Picked up where you left off.",
   "resume.ok": "Got it",
@@ -521,6 +527,7 @@ const es: Record<MessageKey, string> = {
   "send.copy": "Copiar enlace",
   "send.copied": "Enlace copiado",
   "send.done": "Listo",
+  "send.close": "Cerrar",
 
   "install.heading": "Cómo llevarlo al reloj",
   "install.files":
@@ -566,6 +573,12 @@ const es: Record<MessageKey, string> = {
   "handoff.again": "Guardar otra vez",
   "handoff.saved": "Guardado en tus descargas. Ábrelo desde ahí y la app Fitness se encarga.",
   "handoff.mine": "Prefiero crear el mío",
+  "handoff.scan": "Escanear en el móvil",
+  "handoff.scanBody":
+    "Apunta la cámara del iPhone al código y abre el enlace. Después sigue estos pasos.",
+  "handoff.toPhone":
+    "Solo el iPhone lo pasa al reloj. Usa «Escanear en el móvil» para enviarlo allí.",
+  "handoff.toIphone": "Solo el iPhone lo pasa al reloj. Abre este mismo enlace en el iPhone.",
 
   "resume.text": "Retomamos donde lo dejaste.",
   "resume.ok": "Entendido",
