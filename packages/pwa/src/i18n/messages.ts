@@ -264,6 +264,10 @@ const en = {
   "handoff.again": "Save it again",
   "handoff.saved": "Saved to your downloads. Open it from there and the Fitness app takes over.",
   "handoff.mine": "Build my own instead",
+  "handoff.scan": "Scan to phone",
+  "handoff.scanBody":
+    "Point your iPhone’s camera at the code and open the link. Then follow these steps.",
+  "handoff.toPhone": "Only an iPhone puts it on the Watch. Use Scan to phone to send it there.",
 
   "resume.text": "Picked up where you left off.",
   "resume.ok": "Got it",
@@ -566,6 +570,11 @@ const es: Record<MessageKey, string> = {
   "handoff.again": "Guardar otra vez",
   "handoff.saved": "Guardado en tus descargas. Ábrelo desde ahí y la app Fitness se encarga.",
   "handoff.mine": "Prefiero crear el mío",
+  "handoff.scan": "Escanear en el móvil",
+  "handoff.scanBody":
+    "Apunta la cámara del iPhone al código y abre el enlace. Después sigue estos pasos.",
+  "handoff.toPhone":
+    "Solo el iPhone lo pasa al reloj. Usa «Escanear en el móvil» para enviarlo allí.",
 
   "resume.text": "Retomamos donde lo dejaste.",
   "resume.ok": "Entendido",

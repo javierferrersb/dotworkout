@@ -1,5 +1,6 @@
 <script lang="ts">
   import { fade } from "svelte/transition";
+  import { Download, PencilLine, QrCode as QrIcon } from "@lucide/svelte";
   import { AppFlow } from "./application/appFlow.svelte.js";
   import { CompositionSession } from "./application/compositionSession.svelte.js";
   import { clearSession, loadSession, saveSession } from "./application/sessionStore.js";
@@ -12,7 +13,8 @@
   import Composer from "./ui/Composer.svelte";
   import SaveGuide from "./ui/SaveGuide.svelte";
   import { watchModality } from "./ui/modality.js";
-  import { isIos, isIosSafari } from "./ui/platform.js";
+  import { isDesktop, isIos, isIosSafari } from "./ui/platform.js";
+  import ScanHandoff from "./ui/ScanHandoff.svelte";
   import Welcome from "./ui/Welcome.svelte";
 
   const flow = new AppFlow();
@@ -23,6 +25,10 @@
   let inbound = $state(arrivedWithWorkout);
   let restored = $state(false);
   let handoff = $state<"idle" | "saved">("idle");
+  // On a computer the shared link can go on to the iPhone as a QR code. The
+  // link itself carries the workout, so the code is just the page's address.
+  let scanning = $state(false);
+  let sharedLink = $state(location.href);
 
   if (arrivedWithWorkout === undefined) {
     const saved = loadSession();
@@ -77,6 +83,7 @@
     clearInboundWorkout();
     inbound = undefined;
     handoff = "idle";
+    scanning = false;
   }
 
   function onHashChange() {
@@ -84,6 +91,8 @@
     if (arriving === undefined) return;
     inbound = arriving;
     handoff = "idle";
+    scanning = false;
+    sharedLink = location.href;
   }
 
   function startOver() {
@@ -120,7 +129,23 @@
           <h1>{inbound.title}</h1>
           {#if handoff === "idle"}
             <p>{t("handoff.body")}</p>
-            <button onclick={keepInbound}>{t("handoff.save")}</button>
+            {#if isDesktop}
+              <!-- A computer can't put it on the Watch, so passing it to the
+                   iPhone comes first and saving here second. -->
+              <button class="scan" onclick={() => (scanning = true)}>
+                <QrIcon size={16} strokeWidth={2} />
+                {t("handoff.scan")}
+              </button>
+              <button class="ghost" onclick={keepInbound}>
+                <Download size={16} strokeWidth={2} />
+                {t("handoff.save")}
+              </button>
+            {:else}
+              <button onclick={keepInbound}>
+                <Download size={16} strokeWidth={2} />
+                {t("handoff.save")}
+              </button>
+            {/if}
           {:else}
             <p class="done">{t("handoff.saved")}</p>
           {/if}
@@ -128,19 +153,43 @@
                starts on iOS cancels any picture still loading, so the guide's
                screens have to be in by then. -->
           <div class="guide" hidden={handoff === "idle"}>
-            {#if !isIos}
+            {#if isDesktop}
               <!-- Only an iPhone puts a workout on the Watch. -->
+              <p>{t("handoff.toPhone")}</p>
+            {:else if !isIos}
               <p>{t("install.toPhone")}</p>
             {/if}
             <SaveGuide sections={isIosSafari ? ["safari", "watch"] : ["watch"]} />
           </div>
           {#if handoff !== "idle"}
-            <button onclick={keepInbound}>{t("handoff.again")}</button>
+            {#if isDesktop}
+              <button class="scan" onclick={() => (scanning = true)}>
+                <QrIcon size={16} strokeWidth={2} />
+                {t("handoff.scan")}
+              </button>
+              <button class="ghost" onclick={keepInbound}>
+                <Download size={16} strokeWidth={2} />
+                {t("handoff.again")}
+              </button>
+            {:else}
+              <button onclick={keepInbound}>
+                <Download size={16} strokeWidth={2} />
+                {t("handoff.again")}
+              </button>
+            {/if}
           {/if}
-          <button class="ghost" onclick={leaveInbound}>{t("handoff.mine")}</button>
+          <!-- On a phone it is a quiet link, so Save is the one obvious action;
+               it stays, as the only way from a shared link to the builder. -->
+          <button class:ghost={isDesktop} class:link={!isDesktop} onclick={leaveInbound}>
+            <PencilLine size={isDesktop ? 16 : 14} strokeWidth={2} />
+            {t("handoff.mine")}
+          </button>
         </div>
       </div>
     </div>
+    {#if scanning}
+      <ScanHandoff link={sharedLink} onclose={() => (scanning = false)} />
+    {/if}
   {:else if flow.stage === "welcome"}
     <div class="screen" out:fade={{ duration: 120 }}>
       <Welcome oncontinue={() => flow.go("choose")} />
@@ -223,6 +272,13 @@
     color: var(--success);
   }
 
+  .sheet button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
   button {
     padding: 12px;
     border-radius: var(--radius-control);
@@ -236,6 +292,17 @@
     border: 1px solid var(--hairline-strong);
     background: var(--bg-surface);
     color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  .sheet .link {
+    justify-self: center;
+    gap: 6px;
+    margin-top: 6px;
+    padding: 8px;
+    background: none;
+    color: var(--text-secondary);
+    font-size: 14px;
     font-weight: 500;
   }
 

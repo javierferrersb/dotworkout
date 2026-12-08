@@ -21,3 +21,12 @@ export const isIosSafari =
   !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|DuckDuckGo|YaBrowser|FBAN|FBAV|Instagram|Line\/|Snapchat/i.test(
     navigator.userAgent,
   );
+
+/**
+ * A computer rather than a phone or tablet: the one place where a QR code
+ * moves a shared workout over to the iPhone that puts it on the Watch.
+ */
+export const isDesktop =
+  !isIos &&
+  typeof navigator !== "undefined" &&
+  !/android|mobile/i.test(navigator.userAgent);

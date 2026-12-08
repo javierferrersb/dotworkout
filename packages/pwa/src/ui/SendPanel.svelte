@@ -1,10 +1,11 @@
 <script lang="ts">
   import { fly } from "svelte/transition";
   import { Check, Copy, TriangleAlert } from "@lucide/svelte";
-  import { qrMatrix, workoutLink } from "../application/share.js";
+  import { workoutLink } from "../application/share.js";
   import type { WorkoutDraft } from "../application/workoutComposition.js";
   import { t } from "../i18n/locale.svelte.js";
   import { modals } from "./modal.svelte.js";
+  import QrCode from "./QrCode.svelte";
 
   interface Props {
     draft: WorkoutDraft;
@@ -13,13 +14,6 @@
   let { draft, onclose }: Props = $props();
 
   let link = $derived(workoutLink(draft));
-  let matrix = $derived.by(() => {
-    try {
-      return qrMatrix(link);
-    } catch {
-      return undefined;
-    }
-  });
   let copied = $state(false);
   let unreachable = $derived(/^https?:\/\/(localhost|127\.0\.0\.1)/.test(link));
 
@@ -51,20 +45,7 @@
     <h2>{t("send.heading")}</h2>
     <p class="body">{t("send.body")}</p>
 
-    {#if matrix}
-      <div class="qr" style="--cells:{matrix.length}">
-        {#each matrix as row, y (y)}
-          {#each row as dark, x (x)}
-            <i class:dark></i>
-          {/each}
-        {/each}
-      </div>
-    {:else}
-      <p class="alert">
-        <TriangleAlert size={16} />
-        <span>{t("send.tooBig")}</span>
-      </p>
-    {/if}
+    <QrCode text={link} />
 
     {#if unreachable}
       <p class="alert">
@@ -130,27 +111,6 @@
     color: var(--text-secondary);
     font-size: 14px;
     line-height: 1.45;
-  }
-
-  .qr {
-    display: grid;
-    grid-template-columns: repeat(var(--cells), 1fr);
-    width: 100%;
-    max-width: 260px;
-    aspect-ratio: 1;
-    margin: 4px auto;
-    padding: 14px;
-    border: 1px solid var(--hairline);
-    background: #ffffff;
-    border-radius: 12px;
-  }
-
-  .qr i {
-    background: transparent;
-  }
-
-  .qr i.dark {
-    background: #000000;
   }
 
   .alert {
