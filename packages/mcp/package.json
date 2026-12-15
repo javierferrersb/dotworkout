@@ -29,7 +29,7 @@
   "dependencies": {
     "@dotworkout/codec": "0.1.0",
     "@dotworkout/domain": "0.3.2",
-    "@modelcontextprotocol/server": "^2.4.0",
+    "@modelcontextprotocol/server": "^2.5.0",
     "qrcode-generator": "^2.0.4",
     "zod": "^4.4.3"
   },
@@ -48,6 +48,6 @@
     "./package.json": "./package.json"
   },
   "devDependencies": {
-    "wrangler": "^4.124.0"
+    "wrangler": "^4.173.1"
   }
 }
