@@ -46,8 +46,9 @@
   <div class="plane" style:transform="scale({scale})">
     <div class="window">
       <div class="bar">
-        <span class="back"><ChevronLeft size={15} strokeWidth={2} />{t("composer.newWorkout")}</span
-        >
+        <span class="back">
+          <ChevronLeft size={15} strokeWidth={2} />{t("composer.newWorkout")}
+        </span>
         <span class="actions">
           <span class="share">{t("builder.share")}<ChevronDown size={13} strokeWidth={2} /></span>
           <span class="download">
@@ -62,8 +63,10 @@
         <div class="title">{t("naming.defaultTitle", { activity: activityName(sport) })}</div>
         <div class="meta">
           {activityName(sport)}<span class="sep">·</span>{t("builder.steps", { count: 3 })}<span
-            class="sep">·</span
-          ><span class="total">5.2 km</span>
+            class="sep"
+          >
+            ·
+          </span><span class="total">5.2 km</span>
         </div>
 
         <div class="strip">
@@ -120,9 +123,9 @@
             <div class="field">
               <span class="label">{t("field.repetitions")}</span>
               <span class="input short">8</span>
-              <span class="stepper"
-                ><Minus size={13} strokeWidth={2} /><Plus size={13} strokeWidth={2} /></span
-              >
+              <span class="stepper">
+                <Minus size={13} strokeWidth={2} /><Plus size={13} strokeWidth={2} />
+              </span>
             </div>
             <div class="field">
               <span class="label">{t("question.recovery")}</span>
