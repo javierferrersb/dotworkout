@@ -259,8 +259,9 @@
           <span>{session.activityName}</span>
           {#if count > 0}
             <span class="sep">·</span>
-            <span>{count === 1 ? t("builder.step", { count }) : t("builder.steps", { count })}</span
-            >
+            <span>
+              {count === 1 ? t("builder.step", { count }) : t("builder.steps", { count })}
+            </span>
           {/if}
           {#if totalText !== ""}
             <span class="sep">·</span>
