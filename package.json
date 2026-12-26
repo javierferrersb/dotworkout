@@ -28,6 +28,8 @@
     "clean": "tsc -b --clean packages/codec packages/domain packages/notation packages/mcp packages/pwa/tsconfig.test.json",
     "test": "npm run build && node --test \"packages/*/dist/test/*.test.js\" \"packages/pwa/dist-test/test/*.test.js\"",
     "check": "npm run generate && npm run test",
+    "dev": "npm run dev --workspace @dotworkout/pwa",
+    "verify": "npm run lint && npm run format:check && npm run check && npm run check --workspace @dotworkout/pwa && npm run build --workspace @dotworkout/pwa",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
