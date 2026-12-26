@@ -22,6 +22,8 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      # To start CI on main after the merge.
+      actions: write
       checks: read
       statuses: read
     env:
@@ -62,3 +64,8 @@ jobs:
         # Only the commit whose checks were read: if Dependabot pushed again
         # meanwhile, the run for that push merges it instead.
         run: gh pr merge "$PR_URL" --squash --match-head-commit "$HEAD_SHA"
+
+      - name: Test and deploy main
+        # A merge made with the workflow token starts no push run, so without
+        # this the merged update is never tested on main or deployed.
+        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref main
