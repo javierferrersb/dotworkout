@@ -6,6 +6,9 @@ on:
     # A tag like mcp-v0.7.0 publishes @dotworkout/mcp 0.7.0 to npm.
     tags: ["mcp-v*"]
   pull_request:
+  # dependabot-auto-merge starts this on main after it merges: GitHub starts no
+  # push run for a merge made with the workflow token.
+  workflow_dispatch:
 
 jobs:
   test:
@@ -41,7 +44,7 @@ jobs:
   # pass. Pull requests never deploy. The composer deploys itself on Vercel.
   deploy-worker:
     needs: test
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # One deploy at a time, and a newer push waits rather than racing an
     # older one onto the same Worker.
